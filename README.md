@@ -8,6 +8,9 @@ four phones can play at once.
 
 ## Start
 
+Download the file for your system from the
+[latest release](https://github.com/BlacAc3/phonetroller/releases/latest).
+
 **Linux** (64-bit, any distribution):
 
     chmod +x phonetroller-linux
