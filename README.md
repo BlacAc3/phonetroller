@@ -6,6 +6,13 @@ The phone opens a web page, so there is nothing to install on it. The PC runs on
 program that turns tilts and touches into a virtual keyboard, Xbox 360 or PS4 controller. Up to
 four phones can play at once.
 
+| | |
+|---|---|
+| ![Start page: a steering wheel that follows the phone, the mode, and a wide Drive button](docs/start.png) | ![Driving: brake and gas pedals either side of a steering wheel](docs/driving.png) |
+| Pick a mode, then Drive | Tilt to steer, swipe the pedals for pressure |
+| ![Xbox controller on screen, with the left stick and A pressed](docs/xbox.png) | ![PS4 controller on screen, with the left stick and square pressed](docs/ps4.png) |
+| Xbox controller | PS4 controller |
+
 ## Start
 
 Download the file for your system from the
