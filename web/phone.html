@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#a8d5ea">
-<title>Tiltlane</title>
+<title>Phonetroller</title>
 <style>
 /* A racing livery: powder blue, navy and one wide orange stripe. */
 :root{--navy:#0d2740;--cap:#183a5b;--edge:#2f5a82;--mist:#a3bfd3;--sky:#a8d5ea;--pale:#e9f5fa;--soft:#35566f;--orange:#f26a1b;--lamp:#ffb27d;
@@ -440,7 +440,7 @@ function drawSetup() {
   const pc = taken ? 'Open in another tab' : full ? 'All four places are taken' : ws?.readyState === 1 ? `${phones > 1 || player > 1 ? `Connected as player ${player}` : 'Connected to your PC'}${ping ? `, ${Math.max(1, Math.round(ping))} ms` : ''}` : 'Can\'t reach your PC';
   if ($('link').textContent !== pc) $('link').textContent = pc;
   $('link').classList.toggle('bad', taken || ws?.readyState !== 1);
-  let note = taken ? `Press ${$('go2').textContent} to use this tab instead.` : full ? 'This phone joins as soon as someone leaves.' : ws?.readyState !== 1 ? 'Check that Tiltlane is running and the phone is on the same network or cable.' : '';
+  let note = taken ? `Press ${$('go2').textContent} to use this tab instead.` : full ? 'This phone joins as soon as someone leaves.' : ws?.readyState !== 1 ? 'Check that Phonetroller is running and the phone is on the same network or cable.' : '';
   const hint = phones > 1 ? `${phones} phones are connected. Picking a number someone else has swaps you${NAMES && name ? ', and both controllers reconnect' : ''}.` : 'Only this phone is connected.';
   if ($('numberhint').textContent !== hint) $('numberhint').textContent = hint;
   [...$('numbers').children].forEach((b, i) => { b.classList.toggle('on', i + 1 === player); b.setAttribute('aria-pressed', i + 1 === player) });
@@ -465,7 +465,7 @@ $('numbers').onclick = ev => { const n = [...$('numbers').children].indexOf(ev.t
 // The name belongs to this phone, which sends it each time it connects.
 const NAMES = document.documentElement.dataset.os !== 'windows';
 $('warn').textContent = NAMES ? 'Renaming unplugs your controller from the game and plugs it back in. The game may pause or lose it, so do this before you start playing. Some games show their own name for it instead.'
-  : 'Windows always shows its own controller name, so games will not show this one. Tiltlane shows it on the PC.';
+  : 'Windows always shows its own controller name, so games will not show this one. Phonetroller shows it on the PC.';
 const showName = () => { $('myname').textContent = name || 'Not set' };
 showName();
 $('rename').onclick = () => { $('newname').value = name; $('naming').hidden = false; $('newname').focus() };
@@ -483,7 +483,7 @@ $('naming').firstElementChild.onsubmit = ev => {
   closeNaming();
 };
 $('code').onload = () => { $('code').hidden = false; $('joinhint').textContent = 'Connect it to the same Wi-Fi or hotspot as the PC, then scan this. It becomes its own controller.' };
-$('code').onerror = () => { $('code').hidden = true; $('joinhint').textContent = 'Connect it to the same Wi-Fi or hotspot as the PC, then scan the code Tiltlane shows there.' };
+$('code').onerror = () => { $('code').hidden = true; $('joinhint').textContent = 'Connect it to the same Wi-Fi or hotspot as the PC, then scan the code Phonetroller shows there.' };
 $('people').onclick = () => { tab = 'players'; $('code').src = `/join.svg?k=${encodeURIComponent(key)}&${Date.now()}`; home(true, true) };
 function showTab() {
   const open = [...document.querySelectorAll('#tabs button')].filter(b => !b.hidden).map(b => b.dataset.tab);

@@ -122,7 +122,7 @@ func TestPlayers(t *testing.T) {
 		t.Fatal(a)
 	}
 	s.look(func() {
-		if p := r.pads["Tiltlane Gamepad 2"]; p.lx != 1 || p.buttons != bEast || r.pads["Tiltlane Gamepad"] != (padState{}) {
+		if p := r.pads["Phonetroller Gamepad 2"]; p.lx != 1 || p.buttons != bEast || r.pads["Phonetroller Gamepad"] != (padState{}) {
 			t.Error(r.pads)
 		}
 	})
@@ -133,7 +133,7 @@ func TestPlayers(t *testing.T) {
 	two.conn.Close(websocket.StatusNormalClosure, "")
 	time.Sleep(50 * time.Millisecond)
 	s.look(func() {
-		if r.pads["Tiltlane Gamepad"] != (padState{}) {
+		if r.pads["Phonetroller Gamepad"] != (padState{}) {
 			t.Error("buttons left held after leaving")
 		}
 	})
@@ -171,7 +171,7 @@ func TestRename(t *testing.T) {
 			}
 			return
 		}
-		if got := strings.Join(r.history, " "); got != "+Tiltlane Gamepad +Tiltlane Gamepad 2 -Tiltlane Gamepad +Ada's pad" {
+		if got := strings.Join(r.history, " "); got != "+Phonetroller Gamepad +Phonetroller Gamepad 2 -Phonetroller Gamepad +Ada's pad" {
 			t.Error(got)
 		}
 		if r.pads["Ada's pad"].buttons != bSouth {
@@ -235,10 +235,10 @@ func TestPS4Swap(t *testing.T) {
 	one.say(`{"mode":"ps4","gas":0.5}`)
 	one.say(`{"mode":"gamepad","pad":"ps4","steer":1,"buttons":["camera"]}`)
 	s.look(func() {
-		if got := strings.Join(r.history, " "); got != "+Tiltlane Gamepad -Tiltlane Gamepad +Tiltlane PS4 Controller" {
+		if got := strings.Join(r.history, " "); got != "+Phonetroller Gamepad -Phonetroller Gamepad +Phonetroller PS4 Controller" {
 			t.Error(got)
 		}
-		if p := r.pads["Tiltlane PS4 Controller"]; p.lx != 1 || p.buttons != bWest || p.gas != 0 {
+		if p := r.pads["Phonetroller PS4 Controller"]; p.lx != 1 || p.buttons != bWest || p.gas != 0 {
 			t.Error(p)
 		}
 	})

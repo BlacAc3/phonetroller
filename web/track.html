@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tiltlane test track</title>
+<title>Phonetroller test track</title>
 <style>
 :root{--bg:#14171a;--panel:#20252aee;--line:#39414a;--ink:#f1efe8;--dim:#b3bac1;--you:#f4c430;--car:#5cc8ff;--good:#3fb573;--bad:#ff7a5c}
 *{box-sizing:border-box;margin:0}
@@ -66,7 +66,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyR') place(); if (MAP[e.cod
 addEventListener('keyup', e => down.delete(MAP[e.code]));
 addEventListener('blur', () => down.clear());
 
-// ---- What the phone is asking for, sent by Tiltlane
+// ---- What the phone is asking for, sent by Phonetroller
 let phone = null, seen = 0;
 const key = new URLSearchParams(location.search).get('k') || '';
 (function watch() {
@@ -195,7 +195,7 @@ function hud() {
   $('speed').textContent = Math.round(Math.abs(car.v) * 3.6) + ' km/h';
   $('lap').textContent = 'Lap ' + lap.toFixed(1) + ' s'; $('best').textContent = best ? 'Best ' + best.toFixed(1) + ' s' : 'R to restart';
   let text, tone = '';
-  if (!live) text = 'Waiting for the phone. Open Tiltlane on it and press Drive. Until then you can drive with the arrow keys.';
+  if (!live) text = 'Waiting for the phone. Open Phonetroller on it and press Drive. Until then you can drive with the arrow keys.';
   else if (isPad(phone.mode)) text = 'Sent as a controller: the exact angle is sent, so the car type makes no difference.';
   else if (phone.game === CARS[type].set) { text = `Phone is set to "${SETTING[phone.game]}", which fits this car.`; tone = 'good' }
   else { text = `Phone is set to "${SETTING[phone.game]}". For this car choose "${SETTING[CARS[type].set]}" in Settings, under Game.`; tone = 'bad' }

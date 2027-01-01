@@ -79,9 +79,9 @@ func (o *output) padName() string {
 	if o.name != "" {
 		return o.name
 	}
-	name := "Tiltlane Gamepad"
+	name := "Phonetroller Gamepad"
 	if o.kind == "ps4" {
-		name = "Tiltlane PS4 Controller"
+		name = "Phonetroller PS4 Controller"
 	}
 	if o.player > 1 {
 		name = fmt.Sprintf("%s %d", name, o.player)

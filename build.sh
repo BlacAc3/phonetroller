@@ -7,6 +7,6 @@ build() {
 	echo "dist/$3"
 	CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags "-s -w -X main.version=$version" -o "dist/$3" .
 }
-build linux amd64 tiltlane-linux
-build linux arm64 tiltlane-linux-arm64
-build windows amd64 tiltlane.exe
+build linux amd64 phonetroller-linux
+build linux arm64 phonetroller-linux-arm64
+build windows amd64 phonetroller.exe

@@ -272,7 +272,7 @@ func dataDir() string {
 	if err != nil {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "Tiltlane")
+	return filepath.Join(dir, "Phonetroller")
 }
 
 func isWireless(name string) bool {
@@ -286,7 +286,7 @@ func openBrowser(url string) {
 
 // ---- One-time setup
 
-const firewallRule = "Tiltlane"
+const firewallRule = "Phonetroller"
 
 func firewallOpen() bool {
 	exe, err := os.Executable()
@@ -318,7 +318,7 @@ func missing() string {
 
 func setupSteps(port int) string {
 	return "Windows will ask for permission. It then adds a firewall rule that lets devices on your\n" +
-		fmt.Sprintf("network reach Tiltlane on port %d and, if needed, installs the ViGEmBus driver with winget.\n", port) +
+		fmt.Sprintf("network reach Phonetroller on port %d and, if needed, installs the ViGEmBus driver with winget.\n", port) +
 		"Without the driver, only the keyboard modes work."
 }
 
@@ -359,12 +359,12 @@ func setup(port int) error {
 }
 
 func firewallHint(string, int) string {
-	return "Page never loads? Close Tiltlane and run: tiltlane setup"
+	return "Page never loads? Close Phonetroller and run: phonetroller setup"
 }
 
 // check plugs in a controller, moves it, and reads it back the way games do.
 func check(port int) error {
-	fmt.Println("Firewall rule:    ", map[bool]string{true: "present", false: "missing (run: tiltlane setup)"}[firewallOpen()])
+	fmt.Println("Firewall rule:    ", map[bool]string{true: "present", false: "missing (run: phonetroller setup)"}[firewallOpen()])
 	xinput := syscall.NewLazyDLL("xinput1_4.dll")
 	getState := xinput.NewProc("XInputGetState")
 	if err := getState.Find(); err != nil {

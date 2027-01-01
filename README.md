@@ -1,4 +1,4 @@
-# Tiltlane
+# Phonetroller
 
 Turn phones into tilt steering wheels and game controllers for a Windows or Linux PC.
 
@@ -10,10 +10,10 @@ four phones can play at once.
 
 **Linux** (64-bit, any distribution):
 
-    chmod +x tiltlane-linux
-    ./tiltlane-linux
+    chmod +x phonetroller-linux
+    ./phonetroller-linux
 
-**Windows** (64-bit, 10 or 11): open `tiltlane.exe`. It is not signed, so Windows may say it
+**Windows** (64-bit, 10 or 11): open `phonetroller.exe`. It is not signed, so Windows may say it
 protected your PC: choose **More info**, then **Run anyway**.
 
 The first time, it offers to do the setup below. Then:
@@ -28,16 +28,16 @@ everyone join before you start the game, as many games only look for controllers
 
 ### What setup changes
 
-`tiltlane setup` runs it again, and `tiltlane check` tests the virtual controller.
+`phonetroller setup` runs it again, and `phonetroller check` tests the virtual controller.
 
 | | Linux | Windows |
 |---|---|---|
-| Permission | whoever is logged in may create virtual devices: `/etc/udev/rules.d/60-tiltlane.rules`, `/etc/modules-load.d/tiltlane.conf` | none needed |
+| Permission | whoever is logged in may create virtual devices: `/etc/udev/rules.d/60-phonetroller.rules`, `/etc/modules-load.d/phonetroller.conf` | none needed |
 | Driver | none needed | installs [ViGEmBus](https://github.com/nefarius/ViGEmBus) with winget |
 | Firewall | opens TCP port 8765 on the Wi-Fi, if ufw or firewalld is on | allows this program on TCP port 8765 |
 
 To undo it on Linux, delete the two files and the firewall rule (`sudo ufw status numbered`
-lists them). On Windows, uninstall ViGEmBus and delete the "Tiltlane" inbound firewall rule.
+lists them). On Windows, uninstall ViGEmBus and delete the "Phonetroller" inbound firewall rule.
 
 ViGEmBus is signed and still works, but its author stopped developing it in 2023. Without it,
 Windows can use only the keyboard modes.
@@ -57,7 +57,7 @@ hotspots keep devices apart; if a phone cannot open the page, try another of the
 To make the PC the hotspot, on Windows use **Settings, Network & internet, Mobile hotspot**. On
 Linux with NetworkManager (`dnsmasq` must be installed; replace `wlan0` with your Wi-Fi device):
 
-    nmcli device wifi hotspot ifname wlan0 con-name Hotspot ssid Tiltlane band a channel 149
+    nmcli device wifi hotspot ifname wlan0 con-name Hotspot ssid Phonetroller band a channel 149
     nmcli device wifi show-password
     nmcli connection down Hotspot
 
@@ -90,7 +90,7 @@ whenever that phone connects, and moves with it if it swaps player numbers.
 
 Where it shows depends on the game. On Linux, the system and browsers show it; games that
 recognise an Xbox controller often write "Xbox 360 Controller" instead. Windows never passes a
-name on, so there it only shows in Tiltlane's window.
+name on, so there it only shows in Phonetroller's window.
 
 ### Keys
 
@@ -105,18 +105,18 @@ name on, so there it only shows in Tiltlane's window.
 ## Steering with keys
 
 A key is only on or off, so the steering is played as a pattern of presses that turns the
-game's wheels to your angle. For that, Tiltlane must know how the game winds its wheel. Hold an
+game's wheels to your angle. For that, Phonetroller must know how the game winds its wheel. Hold an
 arrow key in the game, watch the front wheels, and pick the match in **Settings, Game**. If
 small tilts turn the car far too much, go one step back towards **Instantly**.
 
-`tiltlane --track` opens a small driving game with one car for each of those settings, to learn
+`phonetroller --track` opens a small driving game with one car for each of those settings, to learn
 how they feel.
 
 ## If something is wrong
 
-- **The page never loads**: run `tiltlane setup`, and check both are on the same network.
+- **The page never loads**: run `phonetroller setup`, and check both are on the same network.
 - **Nothing happens in the game**: click on the game first. On Windows, if the game runs as
-  administrator, Tiltlane must too, or its keys are ignored.
+  administrator, Phonetroller must too, or its keys are ignored.
 - **The port is taken**: another copy is running. `--port 9000` uses a different one.
 
 ## Build
@@ -125,7 +125,7 @@ Only [Go](https://go.dev/dl) 1.24 or newer is needed, on either system, and each
 for the other.
 
     ./build.sh        # everything, into dist/
-    build.bat         # on Windows, just tiltlane.exe
+    build.bat         # on Windows, just phonetroller.exe
     go test ./...
 
 | File | |
@@ -139,8 +139,8 @@ for the other.
 
 ## Safety
 
-The link contains a private key, kept in `~/.local/share/tiltlane` or
-`%LocalAppData%\Tiltlane`; delete the file `key` there to get a new one. A phone can only press the keys
+The link contains a private key, kept in `~/.local/share/phonetroller` or
+`%LocalAppData%\Phonetroller`; delete the file `key` there to get a new one. A phone can only press the keys
 above and the controller's buttons, and everything is released if it goes quiet for 0.35 s.
 
-`tiltlane --licenses` lists the licences of the parts it is built from.
+`phonetroller --licenses` lists the licences of the parts it is built from.

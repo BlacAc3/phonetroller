@@ -1,4 +1,4 @@
-Tiltlane is built from these parts, each under its own licence.
+Phonetroller is built from these parts, each under its own licence.
 
 
 ======== Go and its standard library ========

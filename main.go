@@ -1,4 +1,4 @@
-// Tiltlane turns phones into tilt steering wheels and game controllers for this computer.
+// Phonetroller turns phones into tilt steering wheels and game controllers for this computer.
 //
 // A phone opens a web page served from here and streams its tilt and touches over a
 // WebSocket; this program replays them as a virtual keyboard, Xbox 360 or PS4 controller.
@@ -24,11 +24,11 @@ var version = "dev"
 //go:embed THIRD-PARTY.txt
 var thirdParty string
 
-const usage = `Tiltlane: use phones as tilt steering wheels and game controllers.
+const usage = `Phonetroller: use phones as tilt steering wheels and game controllers.
 
-  tiltlane           start, then scan the code with a phone
-  tiltlane setup     one-time permissions (asks for an administrator)
-  tiltlane check     test the virtual controller
+  phonetroller           start, then scan the code with a phone
+  phonetroller setup     one-time permissions (asks for an administrator)
+  phonetroller check     test the virtual controller
 
 Options, before the command:
 `
@@ -40,7 +40,7 @@ func main() {
 	port := flag.Int("port", 8765, "Wi-Fi port; USB uses the next one up")
 	fps := flag.Float64("fps", 0, "screen refresh rate (default: detected, else 60)")
 	dry := flag.Bool("dry-run", false, "show input without pressing anything")
-	licenses := flag.Bool("licenses", false, "show the licences of the parts Tiltlane is built from")
+	licenses := flag.Bool("licenses", false, "show the licences of the parts Phonetroller is built from")
 	showVersion := flag.Bool("version", false, "show the version")
 	flag.Usage = func() {
 		fmt.Fprint(flag.CommandLine.Output(), usage)
@@ -52,7 +52,7 @@ func main() {
 	var err error
 	switch {
 	case *showVersion:
-		fmt.Println("tiltlane", version)
+		fmt.Println("phonetroller", version)
 	case *licenses:
 		fmt.Print(thirdParty)
 	case *port < 1 || *port > 65534:
@@ -68,7 +68,7 @@ func main() {
 		err = start(options{*usb, *wifi, *track, *dry, *port, *fps})
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "\nTiltlane stopped:", err)
+		fmt.Fprintln(os.Stderr, "\nPhonetroller stopped:", err)
 		if runtime.GOOS == "windows" {
 			pause() // a double-clicked window would vanish with the message
 		}
@@ -94,7 +94,7 @@ func start(o options) error {
 	// Plain HTTP is reachable only from this computer, and a phone on USB.
 	local, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", o.port+1))
 	if err != nil {
-		return fmt.Errorf("port %d is taken. Is Tiltlane or TiltWheel already running? (%w)", o.port+1, err)
+		return fmt.Errorf("port %d is taken. Is Phonetroller or TiltWheel already running? (%w)", o.port+1, err)
 	}
 	make := dryDevices
 	if !o.dry {
@@ -109,13 +109,13 @@ func start(o options) error {
 	}
 	s, err := newServer(make, 1/o.fps, key)
 	if err != nil {
-		return fmt.Errorf("cannot create virtual devices: %w. Try: tiltlane setup", err)
+		return fmt.Errorf("cannot create virtual devices: %w. Try: phonetroller setup", err)
 	}
 	defer s.close()
 
 	stop := newSignal()
 	page := fmt.Sprintf("http://localhost:%d", o.port+1)
-	say("Test track (on this PC): %s/track?k=%s\nClick on the game so it has focus. Ctrl+C here stops Tiltlane.", page, key)
+	say("Test track (on this PC): %s/track?k=%s\nClick on the game so it has focus. Ctrl+C here stops Phonetroller.", page, key)
 	go s.httpServer().Serve(local)
 	go s.drive()
 	if !o.wifi {
@@ -148,7 +148,7 @@ func offerSetup(port int) {
 	if need == "" || !isTerminal(os.Stdin) {
 		return
 	}
-	fmt.Printf("Tiltlane still needs %s.\n%s\n\nSet it up now? [Y/n] ", need, setupSteps(port))
+	fmt.Printf("Phonetroller still needs %s.\n%s\n\nSet it up now? [Y/n] ", need, setupSteps(port))
 	reply, err := stdin.ReadString('\n')
 	if reply = strings.ToLower(strings.TrimSpace(reply)); err != nil || (reply != "" && reply[0] != 'y') {
 		return
@@ -164,7 +164,7 @@ func workingDevices() devices {
 	if runtime.GOOS != "windows" {
 		return d
 	}
-	if p, err := d.pad("xbox", "Tiltlane Gamepad"); err == nil {
+	if p, err := d.pad("xbox", "Phonetroller Gamepad"); err == nil {
 		p.close()
 	} else {
 		say("Only the keyboard modes will work: %v.", err)

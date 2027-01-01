@@ -129,7 +129,7 @@ type linuxKeyboard struct {
 }
 
 func newKeyboard(player int) (keyboard, error) {
-	name := "Tiltlane Keyboard"
+	name := "Phonetroller Keyboard"
 	if player > 1 {
 		name = fmt.Sprintf("%s %d", name, player)
 	}
@@ -236,10 +236,10 @@ func refreshRate() float64 {
 
 func dataDir() string {
 	if dir := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(dir) {
-		return filepath.Join(dir, "tiltlane")
+		return filepath.Join(dir, "phonetroller")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local/share/tiltlane")
+	return filepath.Join(home, ".local/share/phonetroller")
 }
 
 func isWireless(name string) bool {
@@ -252,8 +252,8 @@ func openBrowser(url string) { exec.Command("xdg-open", url).Start() }
 // ---- One-time setup
 
 const (
-	rulesFile  = "/etc/udev/rules.d/60-tiltlane.rules"
-	moduleFile = "/etc/modules-load.d/tiltlane.conf"
+	rulesFile  = "/etc/udev/rules.d/60-phonetroller.rules"
+	moduleFile = "/etc/modules-load.d/phonetroller.conf"
 	rule       = `KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"` + "\n"
 )
 
@@ -332,7 +332,7 @@ func firewallHint(name string, port int) string {
 }
 
 func check(int) error {
-	p, err := newPad("xbox", "Tiltlane check")
+	p, err := newPad("xbox", "Phonetroller check")
 	if err != nil {
 		return err
 	}
