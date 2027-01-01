@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiltlane test track</title>
+<style>
+:root{--bg:#14171a;--panel:#20252aee;--line:#39414a;--ink:#f1efe8;--dim:#b3bac1;--you:#f4c430;--car:#5cc8ff;--good:#3fb573;--bad:#ff7a5c}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font:500 15px/1.4 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.box{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#cars{top:14px;left:14px;width:310px;display:grid;gap:6px}
+#cars button{font:inherit;color:inherit;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+#cars button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--you);outline-offset:2px}
+#note{color:var(--dim)}#note.bad{color:var(--bad)}#note.good{color:var(--good)}
+#meter{bottom:14px;left:50%;transform:translateX(-50%);width:min(560px,92vw);display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.bar div{height:14px;border-radius:7px;background:#0c0e10;position:relative;overflow:hidden}
+.bar div::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--dim)}
+.bar i{position:absolute;left:50%;top:0;bottom:0;width:50%;transform-origin:left;transform:scaleX(0)}
+.bar span:last-child{text-align:right}
+#stats{top:14px;right:14px;text-align:right;font-variant-numeric:tabular-nums}
+#stats b{font-size:26px;display:block;line-height:1.2}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="box" id="cars"><strong>How this car handles a held key</strong><div id="list" style="display:grid;gap:6px"></div><p id="note" role="status"></p></div>
+<div class="box" id="stats"><b id="speed">0 km/h</b><span id="lap"></span><br><span id="best"></span></div>
+<div class="box" id="meter">
+  <div class="bar"><span>You asked for</span><div><i id="you" style="background:var(--you)"></i></div><span id="youv"></span></div>
+  <div class="bar"><span>Car's wheels</span><div><i id="car" style="background:var(--car)"></i></div><span id="carv"></span></div>
+  <div id="score"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---- Four ways real games turn a held key into steering, and the phone setting for each
+const CARS = {
+  instant: {name: 'Full turn at once', set: 'snappy', step: (w, k) => k},
+  eased: {name: 'Eases into the turn', set: 'snappy', step: (w, k, dt) => w + (k - w) * (1 - Math.exp(-dt / .05))},
+  quick: {name: 'Winds on in about 1/4 second', set: 'medium', step: (w, k, dt) => ramp(w, k, dt, 4.8, 4.8)},
+  slow: {name: 'Winds on in 1/2 second', set: 'slow', step: (w, k, dt) => ramp(w, k, dt, 2, 1)},
+};
+const SETTING = {snappy: 'Instantly', medium: 'In a moment', slow: 'Slowly'};
+function ramp(w, k, dt, on, off) {
+  if (k) return clamp(w + k * on * dt, -1, 1);
+  return Math.abs(w) <= off * dt ? 0 : w - Math.sign(w) * off * dt;
+}
+let type = 'instant';
+for (const [id, c] of Object.entries(CARS)) {
+  const b = document.createElement('button');
+  b.textContent = c.name; b.dataset.id = id;
+  b.onclick = () => { type = id; paint(); resetScore(); b.blur() };
+  $('list').append(b);
+}
+function paint() { for (const b of $('list').children) b.setAttribute('aria-pressed', b.dataset.id === type) }
+paint();
+
+const isPad = mode => ['gamepad', 'xbox', 'ps4'].includes(mode);
+// ---- Input: ordinary key events, exactly like any other web game, or a gamepad
+const down = new Set();
+const MAP = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd'};
+addEventListener('keydown', e => { if (e.code === 'KeyR') place(); if (MAP[e.code]) { down.add(MAP[e.code]); e.preventDefault() } });
+addEventListener('keyup', e => down.delete(MAP[e.code]));
+addEventListener('blur', () => down.clear());
+
+// ---- What the phone is asking for, sent by Tiltlane
+let phone = null, seen = 0;
+const key = new URLSearchParams(location.search).get('k') || '';
+(function watch() {
+  const ws = new WebSocket(`ws://${location.host}/watch?k=${encodeURIComponent(key)}`);
+  ws.onmessage = m => { phone = JSON.parse(m.data); if (phone.game === 'fine') phone.game = 'snappy'; seen = performance.now() };
+  ws.onclose = () => { phone = null; setTimeout(watch, 1000) };
+})();
+
+// ---- Track: a closed curve through these points, in metres
+const PTS = [[0, 0], [0, 120], [20, 200], [90, 235], [150, 190], [140, 120], [185, 80], [255, 110], [310, 70], [300, -10], [235, -50], [200, -120], [120, -135], [95, -75], [45, -95], [5, -70]];
+const HALF = 8, road = [];
+for (let i = 0; i < PTS.length; i++) {
+  const [a, b, c, d] = [-1, 0, 1, 2].map(o => PTS[(i + o + PTS.length) % PTS.length]);
+  for (let s = 0; s < 24; s++) {
+    const t = s / 24, f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+    road.push({x: f(0), y: f(1)});
+  }
+}
+const N = road.length;
+road.forEach((p, i) => { const a = road[(i + N - 1) % N], b = road[(i + 1) % N], l = Math.hypot(b.x - a.x, b.y - a.y); p.nx = (b.y - a.y) / l; p.ny = -(b.x - a.x) / l; p.h = Math.atan2(b.x - a.x, b.y - a.y) });
+const trees = road.flatMap((p, i) => i % 7 ? [] : [1, -1].map(s => ({x: p.x + s * p.nx * (18 + i % 5 * 4), y: p.y + s * p.ny * (18 + i % 5 * 4)})))
+  .filter(t => road.every(p => Math.hypot(p.x - t.x, p.y - t.y) > HALF + 5));
+
+// ---- Car: steering -> turning, limited by grip, with a short delay as the tyres load up
+const car = {x: 0, y: 0, h: 0, v: 0, w: 0, yaw: 0, at: 0, half: false};
+let lap = 0, best = 0;
+function place() { const p = road[car.at = 2]; Object.assign(car, {x: p.x, y: p.y, h: p.h, v: 0, w: 0, yaw: 0, half: false}); lap = 0 }
+place();
+const score = {car: 0, you: 0, miss: 0, time: 0};
+function resetScore() { score.miss = score.time = 0; score.car = score.you = 0 }
+function step(dt) {
+  const pad = [...navigator.getGamepads()].find(g => g?.mapping === 'standard');
+  const useGamepad = pad && isPad(phone?.mode);
+  const k = (down.has('r') ? 1 : 0) - (down.has('l') ? 1 : 0);
+  const gas = Math.max(down.has('u') ? 1 : 0, useGamepad ? pad.buttons[7].value : 0);
+  const brake = Math.max(down.has('d') ? 1 : 0, useGamepad ? pad.buttons[6].value : 0);
+  car.w = useGamepad ? pad.axes[0] : CARS[type].step(car.w, k, dt);
+
+  let near = 1e9, at = car.at;
+  for (let o = -12; o <= 12; o++) { const i = (car.at + o + N) % N, d = Math.hypot(road[i].x - car.x, road[i].y - car.y); if (d < near) { near = d; at = i } }
+  if (car.at > N / 2 - 20 && car.at < N / 2 + 20) car.half = true;
+  if (car.half && car.at > N - 20 && at < 20) { if (!best || lap < best) best = lap; lap = 0; car.half = false }
+  car.at = at;
+  const grass = near > HALF;
+  car.v += (gas * 9 - brake * (car.v > .3 ? 18 : 4) - Math.sign(car.v) * .6 - car.v * (grass ? .9 : .26)) * dt;
+  car.v = clamp(car.v, -5, 40);
+  if (!gas && !brake && Math.abs(car.v) < .1) car.v = 0;
+  const v = Math.abs(car.v), most = Math.min(v * .21, 12 / Math.max(v, 1));
+  car.yaw += (Math.sign(car.v) * car.w * most - car.yaw) * (1 - Math.exp(-dt / .12));
+  car.h += car.yaw * dt;
+  car.x += Math.sin(car.h) * car.v * dt; car.y += Math.cos(car.h) * car.v * dt;
+  if (near > 45) place();
+  lap += dt;
+
+  if (phone?.live) {                 // compare the turning, not single key taps
+    const f = 1 - Math.exp(-dt / .15);
+    score.car += (car.w - score.car) * f; score.you += (phone.asked - score.you) * f;
+    if (Math.abs(phone.asked) > .02 || Math.abs(car.w) > .02) {
+      const keep = Math.exp(-dt / 8);  // rolling over about the last 8 seconds
+      score.miss = score.miss * keep + (score.car - score.you) ** 2 * dt; score.time = score.time * keep + dt;
+    }
+  }
+}
+
+// ---- Drawing: a simple chase camera over flat ground
+const cv = $('c'), g = cv.getContext('2d');
+let W, H, F, cam = {h: 0};
+function size() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); F = Math.min(W, H * 1.6) * .75 }
+addEventListener('resize', size); size();
+const UP = 3.4, TILT = .16, ct = Math.cos(TILT), st = Math.sin(TILT);
+function view(x, y, z) {
+  const dx = x - cam.x, dy = y - cam.y, s = Math.sin(cam.h), c = Math.cos(cam.h);
+  const r = dx * c - dy * s, f = dx * s + dy * c, u = z - UP;
+  return [r, f * ct - u * st, u * ct + f * st];
+}
+function poly(points, color) {        // points in view space, clipped just in front of the camera
+  const out = [], near = .6;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    if (a[1] > near) out.push(a);
+    if ((a[1] > near) !== (b[1] > near)) { const t = (near - a[1]) / (b[1] - a[1]); out.push(a.map((v, j) => v + (b[j] - v) * t)) }
+  });
+  if (out.length < 3) return;
+  g.beginPath();
+  for (const p of out) g.lineTo(W / 2 + p[0] / p[1] * F, H * .36 - p[2] / p[1] * F);
+  g.closePath(); g.fillStyle = color; g.fill(); g.strokeStyle = color; g.lineWidth = .7; g.stroke();
+}
+function block(cx, cy, cz, l, w, h, turn, colors, list) {   // a box in car space
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const P = (a, b, z) => { const px = cx + a * w / 2 * c + b * l / 2 * s, py = cy - a * w / 2 * s + b * l / 2 * c; const ch = Math.cos(car.h), sh = Math.sin(car.h); return view(car.x + px * ch + py * sh, car.y - px * sh + py * ch, cz + z * h) };
+  const faces = [[[-1, 1, 0], [1, 1, 0], [1, 1, 1], [-1, 1, 1], 1], [[-1, -1, 0], [-1, 1, 0], [-1, 1, 1], [-1, -1, 1], 1], [[1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1], 1], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], 0], [[-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1], 2]];
+  for (const f of faces) list.push([f.slice(0, 4).map(p => P(...p)), colors[f[4]]]);
+}
+function draw() {
+  cam.x = car.x - Math.sin(cam.h) * 10; cam.y = car.y - Math.cos(cam.h) * 10;
+  const horizon = H * .36 - Math.tan(TILT) * F;
+  g.fillStyle = '#9fc4d8'; g.fillRect(0, 0, W, H); g.fillStyle = '#56784a'; g.fillRect(0, Math.max(0, horizon), W, H);
+  const strips = [];
+  for (let i = 0; i < N; i++) { const p = road[i], d = (p.x - cam.x) * Math.sin(cam.h) + (p.y - cam.y) * Math.cos(cam.h); if (d > -12 && d < 260) strips.push([d, i]) }
+  strips.sort((a, b) => b[0] - a[0]);
+  const quad = (i, a, b, color) => { const p = road[i], q = road[(i + 1) % N]; poly([view(p.x + p.nx * a, p.y + p.ny * a, 0), view(p.x + p.nx * b, p.y + p.ny * b, 0), view(q.x + q.nx * b, q.y + q.ny * b, 0), view(q.x + q.nx * a, q.y + q.ny * a, 0)], color) };
+  for (const [, i] of strips) {
+    quad(i, -HALF - .9, HALF + .9, i % 4 < 2 ? '#e8e4da' : '#c8442f');
+    quad(i, -HALF, HALF, i === 0 ? '#f1efe8' : '#43484d');
+    if (i % 6 < 3 && i) quad(i, -.12, .12, '#d8d5cc');
+  }
+  trees.map(t => [view(t.x, t.y, 0)[1], t]).filter(t => t[0] > 2 && t[0] < 240).sort((a, b) => b[0] - a[0]).forEach(([, t]) => {
+    const r = Math.cos(cam.h), s = -Math.sin(cam.h);
+    const side = (w, z) => view(t.x + r * w, t.y + s * w, z);
+    poly([side(-.3, 0), side(.3, 0), side(.3, 2), side(-.3, 2)], '#5b4430'); poly([side(-2.2, 1.6), side(2.2, 1.6), side(0, 8)], '#2f5b3a');
+  });
+  const list = [], tyre = ['#2b2e31', '#17191b', '#1f2224'], turn = car.w * .55;
+  for (const [x, y, a] of [[-.95, 1.35, turn], [.95, 1.35, turn], [-.95, -1.3, 0], [.95, -1.3, 0]]) block(x, y, 0, .85, .34, .78, a, tyre, list);
+  const low = [], body = [], top = [];
+  block(0, 0, .32, 4.1, 1.5, .42, 0, ['#2f7fd1', '#1f5d9e', '#2569ad'], body);
+  block(0, -.35, .74, 1.7, 1.25, .48, 0, ['#2f7fd1', '#14202b', '#182734'], top);
+  block(0, -1.85, .95, .35, 1.7, .1, 0, ['#1f5d9e', '#184a7e', '#1b5390'], top);
+  const back = f => Math.max(...f[0].map(p => p[1]));
+  for (const part of [list.slice(0, 10), body, list.slice(10), top]) part.sort((a, b) => back(b) - back(a)).forEach(f => poly(...f));
+}
+const pct = v => (v > 0 ? 'R ' : v < 0 ? 'L ' : '') + Math.round(Math.abs(v) * 100) + '%';
+function hud() {
+  const live = phone?.live && performance.now() - seen < 1000;
+  $('you').style.transform = `scaleX(${live ? phone.asked : 0})`; $('youv').textContent = live ? pct(Math.round(phone.asked * 100) / 100) : '';
+  $('car').style.transform = `scaleX(${car.w})`; $('carv').textContent = pct(Math.round(car.w * 100) / 100);
+  $('speed').textContent = Math.round(Math.abs(car.v) * 3.6) + ' km/h';
+  $('lap').textContent = 'Lap ' + lap.toFixed(1) + ' s'; $('best').textContent = best ? 'Best ' + best.toFixed(1) + ' s' : 'R to restart';
+  let text, tone = '';
+  if (!live) text = 'Waiting for the phone. Open Tiltlane on it and press Drive. Until then you can drive with the arrow keys.';
+  else if (isPad(phone.mode)) text = 'Sent as a controller: the exact angle is sent, so the car type makes no difference.';
+  else if (phone.game === CARS[type].set) { text = `Phone is set to "${SETTING[phone.game]}", which fits this car.`; tone = 'good' }
+  else { text = `Phone is set to "${SETTING[phone.game]}". For this car choose "${SETTING[CARS[type].set]}" in Settings, under Game.`; tone = 'bad' }
+  if ($('note').textContent !== text) $('note').textContent = text;
+  $('note').className = tone;
+  const miss = Math.sqrt(score.miss / (score.time || 1)) * 100;
+  const word = !document.hasFocus() ? 'Click the track so it receives the keys.' : !live || score.time < 2 ? 'Steer for a few seconds to see how closely the car follows you.'
+    : `Steering is off by ${miss.toFixed(0)}% on average: ${miss < 8 ? 'follows you closely' : miss < 14 ? 'follows you roughly' : 'not following you'}.`;
+  if ($('score').textContent !== word) $('score').textContent = word;
+}
+let last = performance.now();
+cam.h = car.h;
+requestAnimationFrame(function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - last) / 1000, 0, .05); last = now;
+  step(dt);
+  cam.h += (car.h - cam.h) * (1 - Math.exp(-dt / .18));
+  draw(); hud();
+});
+</script>
+</body>
+</html>

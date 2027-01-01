@@ -1,0 +1,146 @@
+# Tiltlane
+
+Turn phones into tilt steering wheels and game controllers for a Windows or Linux PC.
+
+The phone opens a web page, so there is nothing to install on it. The PC runs one small
+program that turns tilts and touches into a virtual keyboard, Xbox 360 or PS4 controller. Up to
+four phones can play at once.
+
+## Start
+
+**Linux** (64-bit, any distribution):
+
+    chmod +x tiltlane-linux
+    ./tiltlane-linux
+
+**Windows** (64-bit, 10 or 11): open `tiltlane.exe`. It is not signed, so Windows may say it
+protected your PC: choose **More info**, then **Run anyway**.
+
+The first time, it offers to do the setup below. Then:
+
+1. Connect the phone and the PC to the same Wi-Fi or hotspot.
+2. Scan the code it shows and accept the certificate warning. The PC makes its own certificate,
+   because phones only share their motion sensors with secure pages.
+3. Press **Drive** (or **Play**) on the phone, then click on the game on the PC.
+
+For a second player, open **Players** on a connected phone and scan the code there. Have
+everyone join before you start the game, as many games only look for controllers then.
+
+### What setup changes
+
+`tiltlane setup` runs it again, and `tiltlane check` tests the virtual controller.
+
+| | Linux | Windows |
+|---|---|---|
+| Permission | whoever is logged in may create virtual devices: `/etc/udev/rules.d/60-tiltlane.rules`, `/etc/modules-load.d/tiltlane.conf` | none needed |
+| Driver | none needed | installs [ViGEmBus](https://github.com/nefarius/ViGEmBus) with winget |
+| Firewall | opens TCP port 8765 on the Wi-Fi, if ufw or firewalld is on | allows this program on TCP port 8765 |
+
+To undo it on Linux, delete the two files and the firewall rule (`sudo ufw status numbered`
+lists them). On Windows, uninstall ViGEmBus and delete the "Tiltlane" inbound firewall rule.
+
+ViGEmBus is signed and still works, but its author stopped developing it in 2023. Without it,
+Windows can use only the keyboard modes.
+
+### By USB cable
+
+The steadiest link for an Android phone. Install Google's `adb` (`android-tools` on Arch,
+Platform-Tools on Windows), turn on USB debugging in the phone's Developer options and plug it
+in. The page opens by itself.
+
+## Networks
+
+The PC does not need its own hotspot. These all work, best first: USB, a 5 GHz home router, or
+one phone's 5 GHz hotspot that the PC and the other phones join. Public Wi-Fi and some phone
+hotspots keep devices apart; if a phone cannot open the page, try another of these.
+
+To make the PC the hotspot, on Windows use **Settings, Network & internet, Mobile hotspot**. On
+Linux with NetworkManager (`dnsmasq` must be installed; replace `wlan0` with your Wi-Fi device):
+
+    nmcli device wifi hotspot ifname wlan0 con-name Hotspot ssid Tiltlane band a channel 149
+    nmcli device wifi show-password
+    nmcli connection down Hotspot
+
+The first line starts it, the second shows its password, and the last stops it. Most laptops
+leave their Wi-Fi network while it is on. Channel 149 is not allowed in every country; 36 is the
+other usual choice. With ufw on, phones also need this, once, to get an address:
+
+    sudo ufw allow in on wlan0 to any port 67 proto udp
+
+## Modes
+
+- **Driving**: tilt to steer, with Gas and Brake pedals. Press a pedal, then swipe up for more
+  and down for less. Your game can be played with a controller (smoothest), arrow keys or WASD.
+- **Xbox** and **PS4**: every button of that controller on screen. The left stick can be your
+  thumb, or tilt to steer.
+
+Choose Xbox or PS4 before you start the game, as changing it swaps one controller for the other.
+The PS4 controller has no touchpad, rumble or motion.
+
+**Move and resize buttons** (Settings, Buttons) arranges the on-screen controller. The four
+action buttons move and resize as a group until you choose **Ungroup**.
+
+**Menu controls** shows the full controller for a game's menus while you are driving.
+
+### Controller names
+
+**Players, Rename** names a phone's controller. Renaming unplugs the controller from the game
+and plugs it back in, so do it before you play. The name stays with the phone: it is used again
+whenever that phone connects, and moves with it if it swaps player numbers.
+
+Where it shows depends on the game. On Linux, the system and browsers show it; games that
+recognise an Xbox controller often write "Xbox 360 Controller" instead. Windows never passes a
+name on, so there it only shows in Tiltlane's window.
+
+### Keys
+
+| Phone | Arrow keys / WASD | Controller |
+|---|---|---|
+| Turn like a wheel | Left / right | Left stick |
+| Gas, or tilt the top edge away | Up / W | Right trigger |
+| Brake, or tilt it towards you | Down / S | Left trigger |
+| Handbrake, Boost, Reset, Camera | Space, Shift, R, C | A, B, Y, X |
+| Enter, Pause | Enter, Esc | Start, Select |
+
+## Steering with keys
+
+A key is only on or off, so the steering is played as a pattern of presses that turns the
+game's wheels to your angle. For that, Tiltlane must know how the game winds its wheel. Hold an
+arrow key in the game, watch the front wheels, and pick the match in **Settings, Game**. If
+small tilts turn the car far too much, go one step back towards **Instantly**.
+
+`tiltlane --track` opens a small driving game with one car for each of those settings, to learn
+how they feel.
+
+## If something is wrong
+
+- **The page never loads**: run `tiltlane setup`, and check both are on the same network.
+- **Nothing happens in the game**: click on the game first. On Windows, if the game runs as
+  administrator, Tiltlane must too, or its keys are ignored.
+- **The port is taken**: another copy is running. `--port 9000` uses a different one.
+
+## Build
+
+Only [Go](https://go.dev/dl) 1.24 or newer is needed, on either system, and each system can build
+for the other.
+
+    ./build.sh        # everything, into dist/
+    build.bat         # on Windows, just tiltlane.exe
+    go test ./...
+
+| File | |
+|---|---|
+| `steering.go` | the steering model, checked against `testdata/steering.json` |
+| `output.go`, `state.go` | phone messages to keys and controller movement |
+| `server.go`, `network.go`, `qr.go` | web server, players, Wi-Fi and USB |
+| `platform_linux.go` | uinput devices and Linux setup |
+| `platform_windows.go`, `reports.go` | SendInput, ViGEmBus and Windows setup |
+| `web/` | the phone page, on-screen controller and test track |
+
+## Safety
+
+The link contains a private key, kept in `~/.local/share/tiltlane` or
+`%LocalAppData%\Tiltlane`; delete the file `key` there to get a new one. A phone can only press the keys
+above and the controller's buttons, and everything is released if it goes quiet for 0.35 s.
+
+`tiltlane --licenses` lists the licences of the parts it is built from.

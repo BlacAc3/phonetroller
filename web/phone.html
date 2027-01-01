@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en" data-os="{{OS}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#a8d5ea">
+<title>Tiltlane</title>
+<style>
+/* A racing livery: powder blue, navy and one wide orange stripe. */
+:root{--navy:#0d2740;--cap:#183a5b;--edge:#2f5a82;--mist:#a3bfd3;--sky:#a8d5ea;--pale:#e9f5fa;--soft:#35566f;--orange:#f26a1b;--lamp:#ffb27d;
+  --head:Livery,'Roboto Condensed',sans-serif-condensed,system-ui,sans-serif;
+  --t:max(10px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-right));--b:max(10px,env(safe-area-inset-bottom));--l:max(14px,env(safe-area-inset-left))}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--navy);color:#fff;font:500 15px/1.35 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.h{font-family:var(--head);font-weight:800;font-style:italic;line-height:1}
+svg .line{fill:none;stroke:currentColor;stroke-width:2.400;stroke-linecap:round;stroke-linejoin:round}
+
+/* The wheel and its lights, shared by the start page and the driving screen */
+.wheel{display:block;color:var(--rim);overflow:visible}
+.rim{fill:none;stroke:currentColor;stroke-width:15;stroke-linejoin:round}
+.grip{fill:none;stroke:var(--grip);stroke-width:21;stroke-linecap:round}
+.spoke{fill:currentColor}
+.hub{fill:var(--hub);stroke:currentColor;stroke-width:5}
+.mark{fill:none;stroke:var(--orange);stroke-width:15}
+.lights path{fill:none;stroke:var(--off);stroke-width:8}
+.lights .lit{stroke:var(--orange)}
+
+/* ---- Driving */
+#drive{--rim:#dcecf5;--grip:#7f9fb6;--hub:var(--cap);--off:#24496c;height:100dvh;display:grid;grid-template-columns:23% minmax(0,1fr) 23%;gap:12px;padding:var(--t) var(--r) var(--b) var(--l)}
+.pedal{position:relative;overflow:hidden;background:var(--cap);border-radius:14px;color:#fff}
+#brake{border-radius:30px 14px 14px 30px;--c:var(--orange)}#gas{border-radius:14px 30px 30px 14px;--c:var(--sky)}
+/* drilled pedal face */
+.pedal::before{content:"";position:absolute;inset:16px;background:radial-gradient(circle,var(--navy) 0 4px,transparent 4.500px) center/22px 22px;opacity:.55}
+.pedal i{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;background:var(--c)}
+/* quarter marks on the side nearest the wheel */
+.pedal::after{content:"";position:absolute;top:0;bottom:-2px;width:12px;background:linear-gradient(transparent calc(100% - 2px),currentColor 0) 0 0/100% 25%;opacity:.6}
+#brake::after{right:0}#gas::after{left:0}
+.pedal span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;pointer-events:none;font-size:24px;text-shadow:0 0 10px var(--cap),0 0 4px var(--cap)}
+.pedal b{font-size:44px}.pedal b:empty{display:none}.pedal b:not(:empty)+small{display:none}
+.pedal small{font:500 12px/1.300 system-ui,sans-serif;color:var(--mist)}
+.pedal.deep{color:var(--navy)}.pedal.deep span{text-shadow:none}
+#mid{min-width:0;min-height:0;display:grid;grid-template:44px minmax(0,1fr) 46px/minmax(70px,1fr) minmax(0,2.300fr) minmax(70px,1fr);gap:10px}
+#mid>div{min-width:0;display:flex;gap:10px}
+.top{justify-content:center;align-items:center}
+.side{flex-direction:column}.side :first-child{flex:1.700}.side button{flex:1}
+.key{background:var(--cap);border-radius:12px;box-shadow:inset 0 -3px 0 #0005;font-size:clamp(12px,1.800vw,15px);line-height:1.100}
+.side .key:first-child{font:italic 800 clamp(13px,2vw,18px)/1 var(--head)}
+.key.on{background:#fff;color:var(--navy);box-shadow:0 0 18px #ffffff80}
+[data-b=handbrake]{background:var(--orange);color:var(--navy)}[data-b=boost]{background:var(--sky);color:var(--navy)}
+.base{grid-column:1/4}.base button{flex:1}.base #menu{flex:1.600;background:none;box-shadow:inset 0 0 0 2px var(--sky);color:var(--sky)}
+.tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--mist);padding:0 4px;min-width:44px}
+.tool svg{width:20px;height:20px;flex:none}
+#status,#padstatus{font-size:13px;color:var(--mist);font-variant-numeric:tabular-nums;white-space:nowrap}
+#wheel{width:100%;height:100%;min-height:0}
+
+/* ---- Xbox and PS4 */
+#play{position:fixed;inset:var(--t) var(--r) var(--b) var(--l)}
+#pad{position:absolute;inset:0}
+.ctl{position:absolute;display:grid;place-items:center;background:var(--cap);border-radius:14px;box-shadow:inset 0 -3px 0 #0005;line-height:1;touch-action:none}
+.ctl *{pointer-events:none}
+.ctl span{font-family:var(--head);font-weight:800;font-style:italic}
+.btn span{font-size:1.150em}
+[data-id=l2]{border-radius:30px 12px 12px 14px}[data-id=r2]{border-radius:12px 30px 14px 12px}
+.ctl:is([data-id=select],[data-id=start],[data-id=home],[data-id=l3],[data-id=r3]){border-radius:50%;background:none;box-shadow:inset 0 0 0 2px var(--edge);color:var(--mist)}
+.ctl:is([data-id=select],[data-id=start],[data-id=home],[data-id=l3],[data-id=r3]) span{font:600 11px/1 system-ui,sans-serif}
+.btn.on{background:#fff!important;color:var(--navy)!important;box-shadow:0 0 22px #ffffff80}
+.face{border-radius:50%;color:var(--c);box-shadow:inset 0 -4px 0 #0005,inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent)}
+.face span{display:grid;place-items:center;width:100%;height:100%;font-size:1.700em}
+.face svg{width:50%;fill:none;stroke:currentColor;stroke-width:2.800;stroke-linejoin:round;stroke-linecap:round}
+.face.on{background:var(--c);color:var(--navy);box-shadow:0 0 26px var(--c)}
+.stick{border-radius:50%;background:radial-gradient(circle,var(--navy) 0 52%,var(--cap) 53%);box-shadow:inset 0 0 0 2px var(--edge)}
+.stick i{width:54%;height:54%;border-radius:50%;background:radial-gradient(circle,#2c567d 0 56%,#3d6c98 58%);box-shadow:0 5px 12px #0007}
+.stick.on i{background:radial-gradient(circle,#fff 0 56%,var(--sky) 58%)}
+.dpad{background:none;box-shadow:none}
+.dpad svg{width:100%;height:100%;fill:var(--mist)}
+.dpad .base{fill:var(--cap)}.dpad .dish{fill:var(--navy);opacity:.5}
+.dpad .lit{fill:var(--orange)}
+#playbar{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
+#menudone{background:var(--orange);color:var(--navy);border-radius:12px;padding:0 14px;font-size:18px;white-space:nowrap}
+/* narrow enough to sit between the shoulder buttons */
+#editbar{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:0 6px;width:214px;background:var(--pale);border-radius:14px;padding:4px 6px 0 12px;color:var(--navy);box-shadow:0 8px 24px #0006}
+#editbar [data-name]{font-weight:700;font-size:13px;line-height:1.100}
+#editbar button{padding:0 9px;min-height:40px;font-size:13px;font-weight:600}
+#editdone{background:var(--navy);color:#fff;border-radius:10px;min-height:34px!important}
+#editbar input{grid-column:1/3;min-width:0;height:38px}
+#editbar output{font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
+#editbar.away{opacity:.2;pointer-events:none}
+.editing{background:radial-gradient(circle,var(--edge) 0 1px,transparent 1.500px) center/24px 24px}
+.editing .picked{outline:3px solid var(--orange);outline-offset:3px;z-index:2}
+
+/* ---- Start: the wheel, two choices, and the stripe that starts the car */
+#setup{--rim:var(--navy);--grip:#234a6c;--hub:var(--sky);--off:#7db6d1;position:fixed;inset:0;overflow:hidden;background:var(--sky);color:var(--navy);display:grid;grid-template:minmax(0,1fr) auto/minmax(0,39fr) minmax(0,61fr)}
+#preview{grid-area:1/1/3/2;z-index:2;min-width:0;min-height:0;position:relative;pointer-events:none;padding:var(--t) 0 0 var(--l)}
+#link{position:relative;display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#link::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#137a4b}
+#link.bad::before{background:#c02a12}
+#note{position:relative;font-size:12.500px;line-height:1.300;color:var(--soft);max-width:36ch}
+#live{position:absolute;left:4%;top:54px;width:100%;height:calc(100% - 30px);pointer-events:visiblePainted}
+#mini{position:absolute;left:calc(var(--l) + 2px);top:50%;transform:translateY(-50%);overflow:hidden;border-radius:22px;background:var(--navy);color:#fff;box-shadow:0 14px 30px #0d274055}
+#minipad{position:absolute;left:0;top:0;transform-origin:0 0}
+#choices{grid-area:1/2;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:14px;padding:var(--t) var(--r) 10px 8px;overflow:auto;touch-action:pan-y}
+#modes{display:flex;gap:22px}
+#modes button{position:relative;min-height:48px;font:italic 800 34px/1 var(--head);color:var(--soft);opacity:.75}
+#modes button.on{color:var(--navy);opacity:1}
+#modes button.on::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-5px;height:5px;background:var(--orange);transform:skewX(-20deg)}
+.ask{display:grid;gap:7px;color:var(--navy)}
+.ask>b,.ask label{font-weight:650}
+.ask>p{font-size:13px;line-height:1.350;color:var(--soft);max-width:60ch}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#0d274022}
+.seg button{flex:1 1 0;min-width:0;border-radius:10px;padding:4px 6px;line-height:1.150;font-weight:550}
+.seg button.on{background:var(--navy);color:#fff}
+#err{background:#fff;color:#9c2413;border-radius:10px;padding:8px 12px;font-size:14px}
+#go{grid-area:2/1/3/3;position:relative;height:82px;margin:0 0 max(18px,env(safe-area-inset-bottom));color:var(--navy);text-align:left;padding-left:calc(39% + 8px)}
+#go::before{content:"";position:absolute;inset:0;background:var(--orange);box-shadow:0 -5px 0 var(--sky),0 -9px 0 var(--navy),0 5px 0 var(--sky),0 9px 0 var(--navy)}
+#go span{position:relative;font-size:46px}
+#go:active::before{background:#ff7d31}
+#go:focus-visible{outline:none}#go:focus-visible span{outline:3px solid var(--navy);outline-offset:6px}
+#tools{position:absolute;z-index:2;top:var(--t);right:var(--r);display:flex;gap:16px}#tools .tool{font-size:14px;font-weight:600;color:var(--navy)}
+.leaving #go::before{transform:scaleY(12);background:var(--navy);box-shadow:none}
+.leaving #go span,.leaving #choices,.leaving #preview,.leaving #tools{opacity:0}
+
+/* ---- Settings: a sheet over the choices, so the wheel stays in view to try things on */
+#settings{position:absolute;z-index:3;inset:0 0 0 39%;background:var(--pale);display:flex;flex-direction:column;box-shadow:-12px 0 30px #0d274040}
+#settings header{display:flex;align-items:center;gap:6px;padding:var(--t) var(--r) 0 6px}
+#tabs{flex:1;min-width:0;display:flex;gap:clamp(10px,2vw,20px)}
+#tabs button{position:relative;font:italic 800 clamp(16px,2.500vw,20px)/1 var(--head);color:var(--soft)}
+#tabs button.on{color:var(--navy)}
+#tabs button.on::after{content:"";position:absolute;left:-1px;right:-1px;bottom:3px;height:4px;background:var(--orange);transform:skewX(-20deg)}
+#title{flex:1;font-size:24px}
+#join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}#join img{width:clamp(120px,40vh,168px);aspect-ratio:1;border-radius:12px;background:#fff}
+#namerow{display:flex;align-items:center;justify-content:space-between;gap:12px}#namerow b{font-weight:650}#namerow span{display:block;overflow-wrap:anywhere;color:var(--soft)}
+#rename{flex:none;border-radius:12px;padding:0 18px;background:var(--navy);color:#fff;font-weight:600}
+#naming{position:fixed;inset:0;z-index:4;background:#0d2740cc;display:grid;justify-items:center;align-items:start;padding:var(--t) var(--r) var(--b) var(--l);overflow:auto;touch-action:pan-y}
+#naming form{width:min(100%,520px);background:var(--pale);color:var(--navy);border-radius:18px;padding:14px 16px;display:grid;gap:10px}
+#naming h2{font-size:24px}
+#warn{background:#ffe3d1;border-left:5px solid var(--orange);border-radius:10px;padding:9px 12px;font-size:14px}
+#newname{font:600 18px system-ui,sans-serif;min-height:46px;min-width:0;width:100%;border:2px solid var(--navy);border-radius:12px;padding:0 12px;background:#fff;color:var(--navy);user-select:text;-webkit-user-select:text;touch-action:auto}
+#naming div{display:flex;gap:10px;justify-content:flex-end}#naming button{border-radius:12px;padding:0 18px;font-weight:600}#naming [type=submit]{background:var(--orange)}
+#go2{background:var(--orange);color:var(--navy);border-radius:12px;padding:0 16px;font-size:20px}
+#list{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:16px var(--r) 20px 18px}
+.pane{display:grid;gap:18px}
+#settings .wide{border-radius:14px;background:var(--navy);color:#fff;font-weight:600;min-height:50px}
+.slide{display:flex;justify-content:space-between;align-items:baseline}
+.slide output{font:italic 800 22px/1 var(--head);font-feature-settings:"tnum"}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:none;touch-action:pan-y;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--navy) var(--p),#0d274033 var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:var(--orange);border:4px solid #fff;box-shadow:0 2px 6px #0d274066}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:#0d274033}
+input[type=range]::-moz-range-progress{height:10px;border-radius:5px;background:var(--navy)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--orange);border:4px solid #fff}
+
+#turn{position:fixed;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:20px;background:var(--navy);font-size:30px;text-align:center}
+#turn button{font:600 15px system-ui,sans-serif;border-radius:12px;background:var(--cap);padding:0 18px}
+@media (orientation:portrait){
+  #setup{grid-template:minmax(0,40fr) minmax(0,60fr) auto/minmax(0,1fr)}
+  #preview{grid-area:1/1}#choices{grid-area:2/1;padding:0 var(--r) 22px var(--l);gap:20px}
+  #live{left:0;top:46px;height:calc(100% - 46px)}
+  #go{grid-area:3/1;padding-left:var(--l)}
+  #tools{top:auto;right:auto;left:var(--l);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 102px)}#choices{padding-bottom:78px}
+  #settings{inset:40% 0 0 0;box-shadow:0 -12px 30px #0d274040}#settings header{padding-top:8px}
+  #mini{left:50%;top:56%;transform:translate(-50%,-50%)}
+  body:not(.home) #turn{display:grid}
+}
+@media (max-height:340px) and (orientation:landscape){
+  #choices{gap:8px}#modes button{font-size:28px;min-height:44px}#go{height:60px;margin-bottom:14px}#go span{font-size:36px}.ask{gap:5px}
+}
+@media (max-width:660px) and (orientation:landscape){#editbar{width:184px;padding-left:9px}#editbar button{padding:0 7px}}
+@media (max-width:700px) and (orientation:landscape){#modes{gap:16px}#modes button{font-size:28px}}
+@media (prefers-reduced-motion:no-preference){
+  #settings{animation:in .22s cubic-bezier(.2,.8,.3,1)}
+  @keyframes in{from{transform:translateX(100%)}}
+  @media (orientation:portrait){#settings{animation-name:up}}
+  @keyframes up{from{transform:translateY(100%)}}
+  #go::before{transition:transform .26s cubic-bezier(.5,0,.8,.4),background-color .26s}
+  .leaving :is(#go span,#choices,#preview,#tools){transition:opacity .12s}
+  .ctl,.key{transition:box-shadow .18s,background-color .1s}.ctl.on,.key.on{transition:none}
+}
+[hidden]{display:none!important}
+</style>
+<!-- Open Sans Condensed ExtraBold Italic, Latin subset. Copyright 2020 The Open Sans Project Authors, SIL Open Font License 1.1 -->
+<style>@font-face{font-family:Livery;font-weight:800;font-style:italic;src:url(data:font/woff2;base64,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)}</style>
+</head>
+<body class="home">
+<svg hidden><defs>
+  <g id="art">
+    <path class="rim" d="M-58 62A84.900 84.900 0 1 1 58 62Q50 71 38 71H-38Q-50 71 -58 62Z"/>
+    <path class="grip" d="M-82 -20A84.900 84.900 0 0 0 -79 30M82 -20A84.900 84.900 0 0 1 79 30"/>
+    <path class="spoke" d="M-78 -8L-24 -13V17L-75 10ZM78 -8L24 -13V17L75 10ZM-16 18H16L24 68H-24Z"/>
+    <rect class="hub" x="-29" y="-22" width="58" height="46" rx="15"/>
+    <path class="mark" d="M-10.400 -84.300A84.900 84.900 0 0 1 10.400 -84.300"/>
+  </g>
+</defs></svg>
+
+<main id="drive">
+  <button class="pedal" id="brake"><i></i><span class="h">Brake<b></b><small>Press, then swipe</small></span></button>
+  <div id="mid">
+    <button class="tool" id="center"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle class="line" cx="12" cy="12" r="1"/></svg>Center</button>
+    <div class="top"><span id="status" role="status">Connecting</span></div>
+    <button class="tool" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="line" cx="16" cy="7" r="2.500"/><circle class="line" cx="8" cy="17" r="2.500"/></svg>Settings</button>
+    <div class="side"><button class="key" data-b="handbrake">Hand<wbr>brake</button><button class="key" data-b="reset">Reset</button></div>
+    <svg id="wheel" class="wheel" viewBox="-122 -126 244 212" aria-hidden="true"><g class="lights" id="lights"></g><g id="rim"><use href="#art"/></g></svg>
+    <div class="side"><button class="key" data-b="boost">Boost</button><button class="key" data-b="camera">Camera</button></div>
+    <div class="base"><button class="key" data-b="pause">Pause</button><button class="key" data-b="enter">Enter</button><button class="key" id="menu">Menu controls</button></div>
+  </div>
+  <button class="pedal" id="gas"><i></i><span class="h">Gas<b></b><small>Press, then swipe</small></span></button>
+</main>
+
+<section id="play" hidden>
+  <div id="pad"></div>
+  <div id="playbar"><button class="tool" id="padcenter">Center</button><span id="padstatus" role="status"></span><button id="menudone" class="h" hidden>Back to driving</button><button class="tool" id="padopen">Settings</button></div>
+  <div id="editbar" hidden><span data-name></span><button data-do="reset">Reset</button><button data-do="group">Group</button><button id="editdone">Done</button><input type="range" min="50" max="200" step="5" aria-label="Size"><output></output></div>
+</section>
+
+<section id="setup">
+  <div id="preview">
+    <span id="link" role="status">Connecting to your PC</span>
+    <p id="note"></p>
+    <svg id="live" class="wheel" viewBox="-122 -126 244 212" aria-hidden="true"><g class="lights" id="livelights"></g><g id="liverim"><use href="#art"/></g></svg>
+    <div id="mini" aria-hidden="true"><div id="minipad"></div></div>
+  </div>
+  <div id="choices">
+    <div id="modes" data-set="screen" role="group" aria-label="Mode"><button data-v="driving">Driving</button><button data-v="xbox">Xbox</button><button data-v="ps4">PS4</button></div>
+    <div class="ask" data-for="driving"><b>Your game is played with</b><div class="seg" data-set="mode" role="group" aria-label="Your game is played with"><button data-v="gamepad">Controller</button><button data-v="arrows">Arrow keys</button><button data-v="wasd">WASD keys</button></div><p id="modehint"></p></div>
+    <div class="ask" data-for="pad"><b>Left stick</b><div class="seg" data-set="stick" role="group" aria-label="Left stick"><button data-v="touch">Use your thumb</button><button data-v="tilt">Tilt to steer</button></div><p>Pick the controller before you start the game.</p></div>
+    <p id="err" role="alert" hidden></p>
+  </div>
+  <button id="go"><span class="h" data-go>Drive</span></button>
+  <div id="tools"><button id="people" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M3 19c0-7 12-7 12 0M16 13.500c3 0 5 2 5 5.500"/><circle class="line" cx="9" cy="8" r="3.500"/><path class="line" d="M15.500 5a3.200 3.200 0 0 1 0 6"/></svg>Players</button>
+  <button id="more" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle class="line" cx="16" cy="7" r="2.500"/><circle class="line" cx="8" cy="17" r="2.500"/></svg>Settings</button></div>
+  <div id="settings" hidden>
+    <header><button id="back" class="tool" aria-label="Back" style="color:inherit"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="tabs" role="group" aria-label="Settings"><button data-tab="steering" data-for="tilt">Steering</button><button data-tab="game" data-for="keys">Game</button><button data-tab="pedals" data-for="driving">Pedals</button><button data-tab="buttons">Buttons</button></div>
+      <h1 id="title" class="h" hidden>Players</h1>
+      <button id="go2" class="h" data-go>Drive</button></header>
+    <div id="list">
+      <section class="pane" data-pane="steering">
+        <div class="ask"><div class="slide"><label for="lock">Full turn at</label><output id="lockv"></output></div><input id="lock" type="range" min="15" max="80" step="5"><p>How far you turn the phone for full lock. Lower is quicker.</p></div>
+        <div class="ask"><div class="slide"><label for="sens">Sensitivity</label><output id="sensv"></output></div><input id="sens" type="range" min="40" max="250" step="10"><p>How strongly small turns steer. Lower is calmer on straights.</p></div>
+      </section>
+      <section class="pane" data-pane="game">
+        <div class="ask"><b>Hold an arrow key: how fast do the front wheels turn?</b><div class="seg" data-set="game" role="group" aria-label="How fast the front wheels turn"><button data-v="snappy">Instantly</button><button data-v="medium">In a moment</button><button data-v="slow">Slowly</button></div><p>A moment is about a quarter of a second. Slowly is half a second or more.</p></div>
+        <div class="ask" data-for="taps"><b>Steering taps</b><div class="seg" data-set="taps" role="group" aria-label="Steering taps"><button data-v="steady">Steady</button><button data-v="fine">Fine</button></div><p>Fine is smoother if the game always runs at 60 fps. Otherwise keep Steady.</p></div>
+      </section>
+      <section class="pane" data-pane="pedals">
+        <div class="ask"><b>Control speed with</b><div class="seg" data-set="pedals" role="group" aria-label="Control speed with"><button data-v="tilt">Tilt and pedals</button><button data-v="touch">Pedals only</button></div><p>Tilt the top edge away for gas, towards you to brake.</p></div>
+        <div class="ask"><b>A pedal press starts at</b><div class="seg" data-set="press" role="group" aria-label="A pedal press starts at"><button data-v="half">Half</button><button data-v="full">Full</button></div><p>Then swipe up for more, down for less.</p></div>
+      </section>
+      <section class="pane" data-pane="buttons">
+        <div class="ask" data-for="driving"><b>Your PC sees</b><div class="seg" data-set="pad" role="group" aria-label="Your PC sees"><button data-v="xbox">Xbox controller</button><button data-v="ps4">PS4 controller</button></div><p>Also used by Menu controls. Pick it before you start the game.</p></div>
+        <div class="ask"><b>Action buttons move and resize</b><div class="seg" data-set="group" role="group" aria-label="Action buttons move and resize"><button data-v="on">As a group</button><button data-v="off">One by one</button></div><p id="grouphint"></p></div>
+        <button data-arrange class="wide">Move and resize buttons</button>
+      </section>
+      <section class="pane" data-pane="players">
+        <div class="ask"><b>This phone is player</b><div class="seg" id="numbers" role="group" aria-label="This phone is player"><button>1</button><button>2</button><button>3</button><button>4</button></div><p id="numberhint"></p></div>
+        <div id="namerow"><div><b>Controller name</b><span id="myname"></span></div><button id="rename">Rename</button></div>
+        <div id="join"><img id="code" alt="QR code to join"><div class="ask"><b>Add another phone</b><p id="joinhint"></p></div></div>
+      </section>
+    </div>
+  </div>
+</section>
+<div id="naming" role="dialog" aria-modal="true" aria-labelledby="namingtitle" hidden><form>
+  <h2 id="namingtitle" class="h">Rename controller</h2>
+  <p id="warn"></p>
+  <input id="newname" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Controller name">
+  <div><button type="button" id="keepname">Cancel</button><button type="submit">Rename</button></div>
+</form></div>
+<div id="turn" class="h">Turn your phone sideways<button id="unturn">Back to start</button></div>
+
+<script src="/pad.js"></script>
+<script>
+const $ = id => document.getElementById(id), DEG = 180 / Math.PI;
+const PITCH_DEAD = 6, PITCH_FULL = 24;      // degrees of forward/back tilt
+const PAD_PEDAL = 2.2;                      // gamepad: full at about 14 degrees of tilt, not 24
+const SWIPE = .45;                          // share of the screen height from no pressure to full
+const cfg = {screen: 'driving', stick: 'touch', pad: 'xbox', mode: 'arrows', pedals: 'tilt', press: 'half', group: 'on', game: 'snappy', taps: 'steady', lock: 45, sens: 100};
+try { Object.assign(cfg, JSON.parse(localStorage.tiltwheel || '{}')) } catch {}
+// Three modes: Driving (tilt, pedals and its own settings), and Xbox / PS4 (a full controller).
+const pad = createPad($('pad'), $('editbar'), () => { if (driving) send() });
+if (!pad.kinds.includes(cfg.screen)) cfg.screen = 'driving';
+if (!pad.kinds.includes(cfg.pad)) cfg.pad = 'xbox';
+pad.onGroup = on => { cfg.group = on ? 'on' : 'off'; paint() };
+let menu = false;                           // Driving mode, briefly showing the controller
+const screenNow = () => menu ? cfg.pad : cfg.screen, onPad = () => screenNow() !== 'driving';
+const tiltMode = () => cfg.screen === 'driving' || cfg.stick === 'tilt';    // for the setup page
+const usesTilt = () => !onPad() || (!menu && cfg.stick === 'tilt');
+function view() {                           // show the wheel or the controller
+  $('drive').hidden = onPad(); $('play').hidden = !onPad();
+  $('padcenter').hidden = !usesTilt(); $('menudone').hidden = !menu; $('padopen').hidden = menu;
+  if (onPad()) pad.use(screenNow());
+}
+
+// ---- Tilt. Everything is derived from which way is "up" as seen by the screen.
+let up = null, zero = {steer: 0, pitch: 0}, fused = false, needCenter = true;
+function setUp(x, y, z) {
+  const a = (screen.orientation?.angle ?? window.orientation ?? 0) / DEG;
+  const n = Math.hypot(x, y, z) || 1;
+  up = {x: (x * Math.cos(a) - y * Math.sin(a)) / n, y: (x * Math.sin(a) + y * Math.cos(a)) / n, z: z / n};
+  if (needCenter) center();
+  if (driving && usesTilt()) send();
+}
+const asin = v => Math.asin(Math.max(-1, Math.min(1, v))) * DEG;
+// A phone that leans back shows less sideways gravity per degree turned; undo that
+// using the neutral lean (limited, so a nearly flat phone does not get twitchy).
+const angles = () => up ? {steer: -asin(up.x / Math.max(.5, Math.cos(zero.pitch / DEG))), pitch: asin(up.z)} : {steer: 0, pitch: 0};
+function center() { if (up) { zero.pitch = asin(up.z); zero.steer = angles().steer; needCenter = false } }
+function onOrientation(ev) {                 // accelerometer + gyro, fused by the phone
+  if (ev.beta == null || ev.gamma == null) return;
+  fused = true;
+  const b = ev.beta / DEG, g = ev.gamma / DEG;
+  setUp(-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g));
+}
+let smooth = null;
+function onMotion(ev) {                      // phones without a gyro: raw accelerometer
+  const v = ev.accelerationIncludingGravity;
+  if (fused || !v || v.x == null) return;
+  const now = [v.x, v.y, v.z];
+  smooth = smooth ? smooth.map((s, i) => s + (now[i] - s) * .25) : now;
+  setUp(...smooth);
+}
+const unit = v => Math.max(0, Math.min(1, v));
+
+// ---- Touch: a Set of pointers per control, so several fingers work at once.
+const held = {};
+function hold(el, name) {
+  const fingers = held[name] = new Set();
+  const show = () => el.classList.toggle('on', fingers.size > 0);
+  el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); fingers.add(ev.pointerId); show(); send(); navigator.vibrate?.(8) });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    el.addEventListener(t, ev => { if (fingers.delete(ev.pointerId)) { show(); send() } });
+}
+// Pedals: pressing sets a starting pressure, swiping changes it. Past either end the
+// finger drags the pedal along, so turning back always has an effect at once.
+const pressure = {gas: null, brake: null};    // 0..1 while a finger is on it
+function pedal(el, name) {
+  let finger = null, y = 0;
+  el.addEventListener('pointerdown', ev => {
+    if (finger !== null && pressure[name] !== null) return;
+    el.setPointerCapture(ev.pointerId); finger = ev.pointerId; y = ev.clientY;
+    pressure[name] = cfg.press === 'full' ? 1 : .5;
+    send(); navigator.vibrate?.(8);
+  });
+  el.addEventListener('pointermove', ev => {
+    if (ev.pointerId !== finger || pressure[name] === null) return;
+    const next = unit(pressure[name] + (y - ev.clientY) / (innerHeight * SWIPE));
+    y = ev.clientY;
+    if (next !== pressure[name]) { pressure[name] = next; send() }
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    el.addEventListener(t, ev => { if (ev.pointerId === finger) { finger = null; pressure[name] = null; send() } });
+}
+pedal($('gas'), 'gas'); pedal($('brake'), 'brake');
+const extras = [...document.querySelectorAll('[data-b]')].map(b => (hold(b, b.dataset.b), b.dataset.b));
+const releaseAll = () => { Object.values(held).forEach(s => s.clear()); pressure.gas = pressure.brake = null; if (onPad()) pad.release() };
+addEventListener('contextmenu', ev => ev.preventDefault());
+
+// ---- Connection
+let ws, retry, driving = false, ping = 0, taken = false, full = false, player = 1, phones = 1;
+// Remembers this phone, so a dropped connection comes back as the same player.
+let me; try { me = localStorage.tiltwheelId ||= Math.random().toString(36).slice(2, 12) } catch {}
+me ||= Math.random().toString(36).slice(2, 12);
+let name = ''; try { name = localStorage.tiltwheelName || '' } catch {}
+const key = new URLSearchParams(location.search).get('k') || '';
+function status(text, bad) { const el = $(onPad() ? 'padstatus' : 'status'); if (el.textContent !== text) el.textContent = text; el.style.color = bad ? 'var(--lamp)' : '' }
+function connect() {
+  clearTimeout(retry);
+  if (ws && ws.readyState < 2) return;
+  if (document.hidden) return;               // a forgotten tab must not grab the wheel
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?k=${encodeURIComponent(key)}&id=${me}`);
+  ws.onopen = () => ws.send(JSON.stringify({name}));
+  ws.onmessage = m => { const got = JSON.parse(m.data), rtt = performance.now() - got.t; full = false; player = got.player ?? 1; phones = got.phones ?? 1; ping = ping ? ping * .9 + rtt * .1 : rtt };
+  ws.onclose = ev => { ping = 0; full = ev.code === 4001; if (ev.code === 4000) taken = true; else retry = setTimeout(connect, 800) };
+}
+connect();
+// Leaving the page gives up the place, so a second tab or another phone can have it.
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ws?.readyState === 1) send(QUIET); ws?.close() } else if (!taken) connect() });
+
+// ---- Main loop: read, send, draw
+// Input is sent the moment it changes; the frame loop only keeps the link alive.
+// If Wi-Fi stalls, skip rather than queue: old angles are worse than none.
+let lastSend = 0;
+const QUIET = {steer: 0, gas: 0, brake: 0, buttons: []};
+const current = () => !driving || document.hidden ? QUIET : onPad() ? pad.read(usesTilt() ? steering() : null) : read();
+function send(s = current()) {
+  if (ws?.readyState !== 1 || ws.bufferedAmount > 500) return;
+  lastSend = performance.now();
+  ws.send(JSON.stringify({mode: onPad() ? screenNow() : cfg.mode, pad: cfg.pad, game: cfg.game === 'snappy' && cfg.taps === 'fine' ? 'fine' : cfg.game, t: lastSend, ...s}));
+}
+function steering(turned = angles().steer - zero.steer) {
+  const steer = Math.max(-1, Math.min(1, turned / cfg.lock));
+  // Sensitivity is the slope at the centre; 100% leaves the angle exactly as it is.
+  const gain = cfg.sens / 100;
+  return gain * steer / (1 + (gain - 1) * Math.abs(steer));
+}
+function read() {
+  const pitch = cfg.pedals === 'tilt' ? angles().pitch - zero.pitch : 0;
+  const range = PITCH_FULL - PITCH_DEAD;
+  let gas = unit((pitch - PITCH_DEAD) / range), brake = unit((-pitch - PITCH_DEAD) / range);
+  if (cfg.mode === 'gamepad') { gas = unit(gas * PAD_PEDAL); brake = unit(brake * PAD_PEDAL) }
+  const touch = ['gas', 'brake'].filter(n => pressure[n] !== null);
+  if (touch.length) { gas = pressure.gas ?? 0; brake = pressure.brake ?? 0 }   // a finger overrules the tilt
+  return {steer: steering(), gas, brake, touch, buttons: extras.filter(n => held[n].size)};
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const active = driving && !document.hidden;
+  const s = current();
+  if (now - lastSend > 24) send(s);
+  if (!onPad()) {
+    $('rim').setAttribute('transform', `rotate(${(s.steer * cfg.lock).toFixed(1)})`); light($('lights'), s.steer);
+    for (const name of ['gas', 'brake']) {
+      const el = $(name), label = el.querySelector('b'), pct = s[name], text = s[name] ? Math.round(s[name] * 100) + '%' : '';
+      el.firstChild.style.transform = `scaleY(${s[name]})`;
+      el.classList.toggle('deep', pct > .6);
+      if (label.textContent !== text) label.textContent = text;
+    }
+  }
+  if (!$('setup').hidden) drawSetup();
+  if (taken) status('In use on another link', true);
+  else if (ws?.readyState !== 1) status('Reconnecting', true);
+  else if (active && usesTilt() && !up) status('No tilt data', true);
+  else status(`${phones > 1 ? `Player ${player}, ` : onPad() ? '' : 'Connected, '}${Math.max(1, Math.round(ping))} ms`);
+}
+const LAMPS = 21, point = (deg, radius) => `${(Math.sin(deg / DEG) * radius).toFixed(1)} ${(-Math.cos(deg / DEG) * radius).toFixed(1)}`;
+function lamps(el) {                        // the row spans full left to full right turn
+  const step = cfg.lock * 2 / LAMPS, half = step * .36;
+  el.innerHTML = Array.from({length: LAMPS}, (_, i) => { const at = (i - (LAMPS - 1) / 2) * step; return `<path d="M${point(at - half, 110)}A110 110 0 0 1 ${point(at + half, 110)}"/>` }).join('');
+}
+function light(el, steer) {
+  const mid = (LAMPS - 1) / 2, reach = Math.round(steer * mid);
+  [...el.children].forEach((lamp, i) => lamp.classList.toggle('lit', i === mid || (reach > 0 ? i > mid && i <= mid + reach : i < mid && i >= mid + reach)));
+}
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { releaseAll(); if (!document.hidden && driving) stayAwake() });
+
+// ---- Setup screen: a live preview beside the choices
+const mini = createPad($('minipad'), $('editbar').cloneNode(true), () => {});
+function drawSetup() {
+  const pc = taken ? 'Open in another tab' : full ? 'All four places are taken' : ws?.readyState === 1 ? `${phones > 1 || player > 1 ? `Connected as player ${player}` : 'Connected to your PC'}${ping ? `, ${Math.max(1, Math.round(ping))} ms` : ''}` : 'Can\'t reach your PC';
+  if ($('link').textContent !== pc) $('link').textContent = pc;
+  $('link').classList.toggle('bad', taken || ws?.readyState !== 1);
+  let note = taken ? `Press ${$('go2').textContent} to use this tab instead.` : full ? 'This phone joins as soon as someone leaves.' : ws?.readyState !== 1 ? 'Check that Tiltlane is running and the phone is on the same network or cable.' : '';
+  const hint = phones > 1 ? `${phones} phones are connected. Picking a number someone else has swaps you${NAMES && name ? ', and both controllers reconnect' : ''}.` : 'Only this phone is connected.';
+  if ($('numberhint').textContent !== hint) $('numberhint').textContent = hint;
+  [...$('numbers').children].forEach((b, i) => { b.classList.toggle('on', i + 1 === player); b.setAttribute('aria-pressed', i + 1 === player) });
+  if (cfg.screen === 'driving') {
+    // Measured against level ground, so it works however the phone is held or leaned.
+    const flat = !up || Math.hypot(up.x, up.y) < .25, turned = flat ? 0 : -Math.atan2(up.x, up.y) * DEG, sent = steering(turned);
+    $('liverim').setAttribute('transform', `rotate(${turned.toFixed(1)})`);
+    light($('livelights'), sent);
+    note ||= !up ? 'Tap the wheel to try steering.' : flat ? 'Hold the phone up like a steering wheel.' : Math.abs(turned) >= cfg.lock ? 'Full turn' : 'Turn your phone to try it.';
+  } else note ||= cfg.stick === 'tilt' ? 'Tilting moves the left stick. Your thumb still works too.' : 'You can rearrange the buttons in Settings.';
+  if ($('note').textContent !== note) $('note').textContent = note;
+}
+function fitMini() {                        // the real controller layout, shrunk to fit
+  const long = Math.max(innerWidth, innerHeight), short = Math.min(innerWidth, innerHeight), box = $('preview');
+  const k = Math.min((box.clientWidth - 26) / long, box.clientHeight * .62 / short);
+  Object.assign($('minipad').style, {width: long + 'px', height: short + 'px', transform: `scale(${k})`});
+  Object.assign($('mini').style, {width: long * k + 'px', height: short * k + 'px'});
+}
+new ResizeObserver(fitMini).observe($('preview'));
+let tab = 'steering', last = tab;
+$('numbers').onclick = ev => { const n = [...$('numbers').children].indexOf(ev.target) + 1; if (n && ws?.readyState === 1) ws.send(JSON.stringify({player: n})) };
+// The name belongs to this phone, which sends it each time it connects.
+const NAMES = document.documentElement.dataset.os !== 'windows';
+$('warn').textContent = NAMES ? 'Renaming unplugs your controller from the game and plugs it back in. The game may pause or lose it, so do this before you start playing. Some games show their own name for it instead.'
+  : 'Windows always shows its own controller name, so games will not show this one. Tiltlane shows it on the PC.';
+const showName = () => { $('myname').textContent = name || 'Not set' };
+showName();
+$('rename').onclick = () => { $('newname').value = name; $('naming').hidden = false; $('newname').focus() };
+const closeNaming = () => { $('newname').blur(); $('naming').hidden = true };
+$('keepname').onclick = closeNaming;
+$('naming').onkeydown = ev => { if (ev.key === 'Escape') closeNaming() };
+$('naming').firstElementChild.onsubmit = ev => {
+  ev.preventDefault();
+  const next = $('newname').value.trim();
+  if (next !== name) {
+    name = next; showName();
+    try { localStorage.tiltwheelName = name } catch {}
+    if (ws?.readyState === 1) ws.send(JSON.stringify({name}));
+  }
+  closeNaming();
+};
+$('code').onload = () => { $('code').hidden = false; $('joinhint').textContent = 'Connect it to the same Wi-Fi or hotspot as the PC, then scan this. It becomes its own controller.' };
+$('code').onerror = () => { $('code').hidden = true; $('joinhint').textContent = 'Connect it to the same Wi-Fi or hotspot as the PC, then scan the code Tiltlane shows there.' };
+$('people').onclick = () => { tab = 'players'; $('code').src = `/join.svg?k=${encodeURIComponent(key)}&${Date.now()}`; home(true, true) };
+function showTab() {
+  const open = [...document.querySelectorAll('#tabs button')].filter(b => !b.hidden).map(b => b.dataset.tab);
+  const people = tab === 'players';
+  $('tabs').hidden = people; $('title').hidden = !people;
+  if (!people && !open.includes(tab)) tab = open[0];
+  if (!people) last = tab;
+  for (const b of document.querySelectorAll('#tabs button')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab) }
+  for (const p of document.querySelectorAll('.pane')) p.hidden = p.dataset.pane !== tab;
+}
+$('tabs').onclick = ev => { const b = ev.target.closest('button'); if (b) { tab = b.dataset.tab; showTab(); $('list').scrollTop = 0 } };
+function home(show, settings = false) {
+  $('setup').classList.remove('leaving');
+  $('setup').hidden = !show; document.body.classList.toggle('home', show);
+  if (!settings && tab === 'players') tab = last;
+  showTab(); $('settings').hidden = !settings; $('choices').inert = $('go').inert = $('tools').inert = settings;
+  if (show && cfg.screen !== 'driving') mini.use(cfg.screen, true);
+}
+const HINTS = {
+  gamepad: 'Smoothest. Choose this if the game supports a controller.',
+  arrows: 'For games you steer with the arrow keys.',
+  wasd: 'For games you steer with W, A, S and D.',
+};
+const fill = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
+addEventListener('input', ev => fill(ev.target));
+function paint() {
+  const setupPad = cfg.screen !== 'driving';
+  for (const row of document.querySelectorAll('[data-set]'))
+    for (const b of row.querySelectorAll('button')) {
+      const on = cfg[row.dataset.set] === b.dataset.v;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    }
+  const keys = !setupPad && cfg.mode !== 'gamepad';
+  const show = {driving: !setupPad, pad: setupPad, tilt: tiltMode(), keys, taps: keys && cfg.game === 'snappy'};
+  for (const el of document.querySelectorAll('[data-for]')) el.hidden = !show[el.dataset.for];
+  view();
+  $('modehint').textContent = HINTS[cfg.mode]; for (const el of document.querySelectorAll('[data-go]')) el.textContent = setupPad ? 'Play' : 'Drive';
+  const names = cfg.screen === 'ps4' || (cfg.screen === 'driving' && cfg.pad === 'ps4') ? 'Cross, circle, square and triangle' : 'A, B, X and Y';
+  $('grouphint').textContent = cfg.group === 'on' ? `${names} keep their shape and move as one.` : `${names} can each go anywhere.`;
+  pad.group(cfg.group === 'on'); showTab();
+  $('live').toggleAttribute('hidden', setupPad); $('mini').hidden = !setupPad;
+  if (setupPad) { mini.use(cfg.screen); fitMini() }
+  lamps($('lights')); lamps($('livelights'));
+  $('lock').value = cfg.lock; $('lockv').textContent = cfg.lock + '°';
+  $('sens').value = cfg.sens; $('sensv').textContent = cfg.sens + '%';
+  for (const el of document.querySelectorAll('input[type=range]')) fill(el);
+  try { localStorage.tiltwheel = JSON.stringify(cfg) } catch {}
+}
+for (const row of document.querySelectorAll('[data-set]'))
+  row.addEventListener('click', ev => { const v = ev.target.closest('button')?.dataset.v; if (v) { cfg[row.dataset.set] = v; paint() } });
+$('lock').oninput = ev => { cfg.lock = +ev.target.value; paint() };
+$('sens').oninput = ev => { cfg.sens = +ev.target.value; paint() };
+paint();
+
+const stayAwake = () => navigator.wakeLock?.request('screen').catch(() => {});
+function fail(text) { $('err').textContent = text; $('err').hidden = !text; if (text) home(true) }
+$('go').onclick = $('go2').onclick = async () => {
+  fail('');
+  if (usesTilt() && !(await sensors())) return;
+  await landscape();
+  if (taken) { taken = false; connect() }      // take the wheel back from another phone or link
+  stayAwake(); releaseAll();
+  $('setup').classList.add('leaving');         // the stripe fills the screen, then you are driving
+  setTimeout(() => home(false), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 260);
+  setTimeout(() => { needCenter = true; driving = true }, 500);   // let the screen finish rotating
+};
+async function sensors() {
+  if (!isSecureContext) return fail('This page needs HTTPS or the USB link to read the sensors. Open the exact address shown on the PC.');
+  // iPhones and newer Chrome ask for permission. Ask for both inside the same tap;
+  // either one is enough to steer with.
+  const asks = [window.DeviceOrientationEvent, window.DeviceMotionEvent].filter(E => E?.requestPermission)
+    .map(E => E.requestPermission().catch(() => 'denied'));
+  if (asks.length && !(await Promise.all(asks)).includes('granted'))
+    return fail('Motion access was refused. Allow motion sensors for this page in the browser\'s site settings, then press Drive again.');
+  listen();
+  return true;
+}
+function listen() {
+  addEventListener('deviceorientation', onOrientation);
+  addEventListener('devicemotion', onMotion);
+}
+// Most phones allow this straight away; the rest stay silent until asked with a tap.
+if (isSecureContext) listen();
+$('live').onclick = () => { if (!up) { fail(''); sensors() } };
+async function landscape() {
+  try { await document.documentElement.requestFullscreen({navigationUI: 'hide'}); await screen.orientation.lock('landscape') } catch {}
+}
+$('open').onclick = $('padopen').onclick = () => { driving = false; releaseAll(); if (tab === 'players') tab = last; home(true, true) };
+$('more').onclick = () => { home(true, true); $('list').scrollTop = 0 };
+$('back').onclick = () => home(true);
+$('unturn').onclick = () => { driving = false; if (!$('editbar').hidden) arrange(false); if (menu) showMenu(false); releaseAll(); home(true) };
+$('center').onclick = $('padcenter').onclick = () => { center(); navigator.vibrate?.(20) };
+// Releases everything on the way in and out, so no key or pedal is left held.
+function showMenu(on) { releaseAll(); menu = on; view(); releaseAll(); send() }
+$('menu').onclick = () => showMenu(true);
+$('menudone').onclick = () => showMenu(false);
+function arrange(on) {
+  menu = on && cfg.screen === 'driving'; view();
+  pad.edit(on);
+  home(!on, true); $('editbar').hidden = !on; $('playbar').hidden = on;
+}
+for (const b of document.querySelectorAll('[data-arrange]')) b.onclick = async () => { await landscape(); arrange(true) };
+$('editdone').onclick = () => arrange(false);
+home(true);
+</script>
+</body>
+</html>
