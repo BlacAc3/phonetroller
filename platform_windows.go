@@ -305,7 +305,7 @@ func driverInstalled() bool {
 	return err == nil
 }
 
-func missing() string {
+func missing(int) string {
 	var list []string
 	if !driverInstalled() {
 		list = append(list, "the virtual controller driver (ViGEmBus)")
@@ -358,7 +358,9 @@ func setup(port int) error {
 	return nil
 }
 
-func firewallHint(string, int) string {
+func rememberFirewall(int) {} // Windows can always tell whether the rule exists
+
+func firewallHint() string {
 	return "Page never loads? Close Phonetroller and run: phonetroller setup"
 }
 

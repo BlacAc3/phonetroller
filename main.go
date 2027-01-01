@@ -144,13 +144,17 @@ func newSignal() chan os.Signal {
 
 // offerSetup asks before changing anything on the computer.
 func offerSetup(port int) {
-	need := missing()
+	need := missing(port)
 	if need == "" || !isTerminal(os.Stdin) {
 		return
 	}
 	fmt.Printf("Phonetroller still needs %s.\n%s\n\nSet it up now? [Y/n] ", need, setupSteps(port))
 	reply, err := stdin.ReadString('\n')
 	if reply = strings.ToLower(strings.TrimSpace(reply)); err != nil || (reply != "" && reply[0] != 'y') {
+		if err == nil {
+			rememberFirewall(port)
+			fmt.Println("Skipped. To do it later, run: phonetroller setup")
+		}
 		return
 	}
 	if err := setup(port); err != nil {

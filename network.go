@@ -184,7 +184,7 @@ func (s *server) watchWiFi(dir string, port int) {
 	var stop func()
 	waiting := false
 	for ; ; time.Sleep(2 * time.Second) {
-		name, ip, ok := phoneAddress()
+		_, ip, ok := phoneAddress()
 		if ip != current {
 			if stop != nil {
 				stop()
@@ -202,7 +202,7 @@ func (s *server) watchWiFi(dir string, port int) {
 					s.setLink(link)
 					say("%sWi-Fi / hotspot: scan with the phone, or open\n  %s\n"+
 						"The browser warns about the certificate because this PC made it: Advanced > Proceed.\n%s",
-						terminalQR(link), link, firewallHint(name, port))
+						terminalQR(link), link, firewallHint())
 				}
 			}
 		}

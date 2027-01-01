@@ -38,16 +38,29 @@ everyone join before you start the game, as many games only look for controllers
 
 ### What setup changes
 
-`phonetroller setup` runs it again, and `phonetroller check` tests the virtual controller.
+The first launch tells you what it wants to change and asks before doing it. On Linux it shows the
+exact firewall commands and then uses `sudo`, which asks for your password; on Windows, the usual
+administrator prompt appears. You can say no: `phonetroller setup` does it later, and
+`phonetroller check` tests the virtual controller.
 
 | | Linux | Windows |
 |---|---|---|
 | Permission | whoever is logged in may create virtual devices: `/etc/udev/rules.d/60-phonetroller.rules`, `/etc/modules-load.d/phonetroller.conf` | none needed |
 | Driver | none needed | installs [ViGEmBus](https://github.com/nefarius/ViGEmBus) with winget |
-| Firewall | opens TCP port 8765 on the Wi-Fi, if ufw or firewalld is on | allows this program on TCP port 8765 |
+| Firewall | if ufw or firewalld is on, opens the ports below | allows this program on TCP port 8765 |
 
-To undo it on Linux, delete the two files and the firewall rule (`sudo ufw status numbered`
-lists them). On Windows, uninstall ViGEmBus and delete the "Phonetroller" inbound firewall rule.
+With ufw, and `wlan0` standing for your Wi-Fi device, setup runs:
+
+    sudo ufw allow in on wlan0 to any port 8765 proto tcp
+    sudo ufw allow in on wlan0 to any port 67 proto udp
+
+The first lets phones open the page. The second lets them get an address when the PC is the
+hotspot; without it, they never finish connecting. Both apply to every network the Wi-Fi joins,
+and stay until you remove them. Rules that already exist are skipped. With firewalld, setup opens
+the TCP port in the default zone and in `nm-shared`, the zone of the PC's own hotspot.
+
+To undo it on Linux, delete the two files and remove the rules: put `delete` after `ufw` in the
+commands above. On Windows, uninstall ViGEmBus and delete the "Phonetroller" inbound firewall rule.
 
 ViGEmBus is signed and still works, but its author stopped developing it in 2023. Without it,
 Windows can use only the keyboard modes.
@@ -73,9 +86,8 @@ Linux with NetworkManager (`dnsmasq` must be installed; replace `wlan0` with you
 
 The first line starts it, the second shows its password, and the last stops it. Most laptops
 leave their Wi-Fi network while it is on. Channel 149 is not allowed in every country; 36 is the
-other usual choice. With ufw on, phones also need this, once, to get an address:
-
-    sudo ufw allow in on wlan0 to any port 67 proto udp
+other usual choice. If phones cannot connect to it, run `phonetroller setup`, which lets
+them through the firewall.
 
 ## Modes
 

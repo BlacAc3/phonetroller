@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -257,18 +258,32 @@ const (
 	rule       = `KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"` + "\n"
 )
 
-// missing says what setup would fix, or returns "".
-func missing() string {
+// missing says what setup would fix, or returns "". It runs without administrator rights.
+func missing(port int) string {
+	var list []string
 	if file, err := os.OpenFile("/dev/uinput", os.O_WRONLY, 0); err == nil {
 		file.Close()
-		return ""
+	} else {
+		list = append(list, "permission to create virtual controllers")
 	}
-	return "permission to create virtual controllers (/dev/uinput)"
+	if !firewallAsked(port) && len(firewallCommands(port)) > 0 {
+		list = append(list, "a way through your firewall for the phones")
+	}
+	return strings.Join(list, " and ")
 }
 
 func setupSteps(port int) string {
-	return "It will ask for your password, then allow you to create virtual controllers and, if a\n" +
-		fmt.Sprintf("firewall (ufw or firewalld) is on, let phones on your Wi-Fi reach port %d.", port)
+	text := "With your password, it allows whoever is logged in to create virtual controllers"
+	if commands := firewallCommands(port); len(commands) > 0 {
+		text += ", and\nruns these firewall commands, once:\n"
+		for _, c := range commands {
+			text += "\n  sudo " + strings.Join(c, " ")
+		}
+		text += fmt.Sprintf("\n\nTCP port %d is the page the phones open. UDP port 67 gives phones an address when this\n"+
+			"computer is the hotspot. Both stay open until you remove them.", port)
+		return text
+	}
+	return text + "."
 }
 
 func setup(port int) error {
@@ -279,7 +294,11 @@ func setup(port int) error {
 		}
 		cmd := exec.Command("sudo", exe, "--port", fmt.Sprint(port), "setup")
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-		return cmd.Run()
+		if err := cmd.Run(); err != nil {
+			return err
+		}
+		rememberFirewall(port)
+		return nil
 	}
 	if err := os.WriteFile(rulesFile, []byte(rule), 0o644); err != nil {
 		return err
@@ -295,40 +314,91 @@ func setup(port int) error {
 	run("udevadm", "trigger", "--sysname-match=uinput")
 	run("udevadm", "settle", "--timeout=5")
 	fmt.Println("Virtual controllers: allowed for whoever is logged in at this computer.")
-	openFirewall(port)
+	for _, c := range firewallCommands(port) {
+		if out, err := run(c[0], c[1:]...); err != nil {
+			fmt.Printf("Firewall: this did not work (%v %s). Run it yourself:\n  sudo %s\n", err, strings.TrimSpace(out), strings.Join(c, " "))
+		} else {
+			fmt.Println("Firewall:", strings.Join(c, " "))
+		}
+	}
 	return nil
 }
 
-func openFirewall(port int) {
-	tcp := fmt.Sprintf("%d/tcp", port)
-	if out, err := run("ufw", "status"); err == nil && strings.Contains(out, "Status: active") {
-		args := []string{"allow", tcp}
-		if name, _, ok := phoneAddress(); ok && isWireless(name) {
-			args = []string{"allow", "in", "on", name, "to", "any", "port", fmt.Sprint(port), "proto", "tcp"}
-		}
-		_, err := run("ufw", args...)
-		report("ufw "+strings.Join(args, " "), err)
+// firewallCommands are what lets phones in, for the firewall that is on, if any. Rules that
+// can be seen to exist already are left out.
+func firewallCommands(port int) [][]string {
+	if conf, err := os.ReadFile("/etc/ufw/ufw.conf"); err == nil && strings.Contains(string(conf), "ENABLED=yes") {
+		rules, _ := os.ReadFile("/etc/ufw/user.rules") // on some systems only root may read it
+		return ufwCommands(wirelessDevice(), port, string(rules))
 	}
-	if out, err := run("firewall-cmd", "--state"); err == nil && strings.Contains(out, "running") {
-		_, err := run("firewall-cmd", "--permanent", "--add-port="+tcp)
-		if err == nil {
-			_, err = run("firewall-cmd", "--reload")
+	if _, err := run("systemctl", "is-active", "--quiet", "firewalld"); err == nil {
+		tcp := fmt.Sprintf("--add-port=%d/tcp", port)
+		return [][]string{
+			{"firewall-cmd", "--permanent", tcp},
+			// NetworkManager's zone for this computer's own hotspot, which already gives out addresses
+			{"firewall-cmd", "--permanent", "--zone=nm-shared", tcp},
+			{"firewall-cmd", "--reload"},
 		}
-		report("firewall-cmd --add-port="+tcp, err)
 	}
+	return nil
 }
 
-func report(step string, err error) {
-	if err != nil {
-		fmt.Printf("Firewall: %q did not work (%v). Run it yourself.\n", step, err)
-		return
+func ufwCommands(device string, port int, rules string) (commands [][]string) {
+	for _, want := range []struct {
+		port     int
+		protocol string
+	}{{port, "tcp"}, {67, "udp"}} {
+		if device == "" && want.protocol == "udp" {
+			continue // no Wi-Fi, so no hotspot either
+		}
+		number, exists := strconv.Itoa(want.port), false
+		for _, line := range strings.Split(rules, "\n") {
+			// ### tuple ### allow tcp 8765 0.0.0.0/0 any 0.0.0.0/0 in_wlan0
+			f := strings.Fields(line)
+			if len(f) >= 10 && f[1] == "tuple" && f[3] == "allow" && (f[4] == want.protocol || f[4] == "any") &&
+				f[5] == number && f[6] == "0.0.0.0/0" && f[7] == "any" && f[8] == "0.0.0.0/0" &&
+				(f[9] == "in" || f[9] == "in_"+device) {
+				exists = true
+			}
+		}
+		if exists {
+			continue
+		}
+		c := []string{"ufw", "allow"}
+		if device != "" {
+			c = append(c, "in", "on", device)
+		} else {
+			c = append(c, "in")
+		}
+		commands = append(commands, append(c, "to", "any", "port", number, "proto", want.protocol))
 	}
-	fmt.Println("Firewall:", step)
+	return commands
 }
 
-func firewallHint(name string, port int) string {
-	return "Page never loads? Let it through the firewall, once:\n" +
-		fmt.Sprintf("  sudo ufw allow in on %s to any port %d proto tcp", name, port)
+// wirelessDevice is this computer's Wi-Fi, connected or not.
+func wirelessDevice() string {
+	found, _ := filepath.Glob("/sys/class/net/*/wireless")
+	if len(found) == 0 {
+		return ""
+	}
+	return filepath.Base(filepath.Dir(found[0]))
+}
+
+// The firewall question is asked once for each port, whatever the answer was.
+func firewallMark(port int) string { return filepath.Join(dataDir(), fmt.Sprintf("firewall-%d", port)) }
+
+func firewallAsked(port int) bool {
+	_, err := os.Stat(firewallMark(port))
+	return err == nil
+}
+
+func rememberFirewall(port int) {
+	os.MkdirAll(dataDir(), 0o700)
+	os.WriteFile(firewallMark(port), nil, 0o600)
+}
+
+func firewallHint() string {
+	return "Page never loads? Run this once, to let phones through the firewall: phonetroller setup"
 }
 
 func check(int) error {
