@@ -143,4 +143,7 @@ The link contains a private key, kept in `~/.local/share/phonetroller` or
 `%LocalAppData%\Phonetroller`; delete the file `key` there to get a new one. A phone can only press the keys
 above and the controller's buttons, and everything is released if it goes quiet for 0.35 s.
 
-`phonetroller --licenses` lists the licences of the parts it is built from.
+## Licence
+
+MIT, see [LICENSE](LICENSE). The parts it is built from have their own licences, listed in
+[THIRD-PARTY.txt](THIRD-PARTY.txt) and by `phonetroller --licenses`.
